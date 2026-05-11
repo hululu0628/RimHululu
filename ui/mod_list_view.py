@@ -180,7 +180,7 @@ class ModListView(QWidget):
         toolbar.addWidget(self.info_label)
         toolbar.addStretch()
         self.scan_btn = QPushButton("重新扫描")
-        self.scan_btn.setObjectName("scanBtn")
+        self.scan_btn.setObjectName("outlineBtn")
         self.scan_btn.clicked.connect(self._on_refresh)
         toolbar.addWidget(self.scan_btn)
         layout.addLayout(toolbar)

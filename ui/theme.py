@@ -13,6 +13,7 @@ COLORS = {
     "body_muted": "#cccccc",
     "canvas": "#ffffff",
     "canvas_parchment": "#f5f5f7",
+    "surface_pearl": "#fafafc",
     "surface_tile_1": "#272729",
     "surface_black": "#000000",
     "hairline": "#e0e0e0",
@@ -36,75 +37,101 @@ def light_stylesheet() -> str:
     }}
     QWidget {{
         font-family: {FONT_FAMILY};
-        font-size: 14px;
+        font-size: 17px;
         color: {COLORS['ink']};
     }}
 
-    /* Instance sidebar */
+    /* ---- SIDEBAR: Instance List ---- */
     QListWidget {{
         background-color: {COLORS['canvas']};
         border: none;
-        border-radius: 11px;
-        padding: 4px;
+        border-radius: 18px;
+        padding: 8px;
         outline: none;
+        font-size: 17px;
     }}
     QListWidget::item {{
-        padding: 12px;
+        padding: 14px 12px;
         border-radius: 8px;
-        margin: 2px 4px;
+        margin: 2px 0;
     }}
     QListWidget::item:selected {{
         background-color: {COLORS['divider_soft']};
         color: {COLORS['ink']};
     }}
-    QListWidget::item:hover {{
+    QListWidget::item:hover:!selected {{
         background-color: {COLORS['divider_soft']};
     }}
 
-    /* Sidebar label */
+    /* Sidebar header */
     QLabel {{
         color: {COLORS['ink']};
     }}
 
-    /* Primary action buttons (pill) */
+    /* ---- BUTTONS: Apple 3-tier system ---- */
+
+    /* Default: pearl capsule (add, delete, cancel) */
     QPushButton {{
+        background-color: {COLORS['surface_pearl']};
+        color: {COLORS['ink_muted_80']};
+        border: 1px solid {COLORS['divider_soft']};
+        border-radius: 11px;
+        padding: 8px 14px;
+        font-size: 14px;
+        font-weight: 400;
+    }}
+    QPushButton:hover {{
+        background-color: {COLORS['divider_soft']};
+    }}
+    QPushButton:pressed {{
+        background-color: {COLORS['hairline']};
+    }}
+    QPushButton:disabled {{
+        color: {COLORS['ink_muted_48']};
+    }}
+
+    /* Primary: blue filled pill (save, launch) */
+    QPushButton#primaryBtn {{
         background-color: {COLORS['primary']};
         color: #ffffff;
         border: none;
+        border-radius: 20px;
+        padding: 11px 22px;
+        font-size: 17px;
+        font-weight: 400;
+    }}
+    QPushButton#primaryBtn:hover {{
+        background-color: {COLORS['primary_focus']};
+    }}
+    QPushButton#primaryBtn:pressed {{
+        background-color: {COLORS['primary']};
+    }}
+
+    /* Secondary: blue outlined pill (import, export, scan) */
+    QPushButton#outlineBtn {{
+        background-color: transparent;
+        color: {COLORS['primary']};
+        border: 1px solid {COLORS['primary']};
         border-radius: 20px;
         padding: 8px 18px;
         font-size: 14px;
         font-weight: 400;
     }}
-    QPushButton:hover {{
-        background-color: {COLORS['primary_focus']};
-    }}
-    QPushButton:pressed {{
-        background-color: {COLORS['primary']};
-    }}
-
-    /* Secondary buttons */
-    QPushButton#scanBtn {{
-        background-color: {COLORS['canvas']};
-        color: {COLORS['primary']};
-        border: 1px solid {COLORS['primary']};
-        border-radius: 20px;
-        padding: 8px 18px;
-    }}
-    QPushButton#scanBtn:hover {{
+    QPushButton#outlineBtn:hover {{
         background-color: {COLORS['divider_soft']};
     }}
 
-    /* Table */
+    /* ---- TABLE ---- */
     QTableView {{
         background-color: {COLORS['canvas']};
         border: none;
         border-radius: 0px;
         gridline-color: {COLORS['divider_soft']};
         outline: none;
+        font-size: 17px;
     }}
     QTableView::item {{
-        padding: 6px 12px;
+        padding: 8px 12px;
         border-bottom: 1px solid {COLORS['divider_soft']};
     }}
     QTableView::item:selected {{
@@ -116,21 +143,21 @@ def light_stylesheet() -> str:
         color: {COLORS['ink_muted_80']};
         border: none;
         border-bottom: 1px solid {COLORS['hairline']};
-        padding: 8px 12px;
+        padding: 10px 12px;
         font-size: 12px;
         font-weight: 600;
     }}
 
-    /* Status bar */
+    /* ---- STATUS BAR ---- */
     QStatusBar {{
         background-color: {COLORS['canvas_parchment']};
         color: {COLORS['ink_muted_48']};
         border-top: 1px solid {COLORS['hairline']};
         font-size: 12px;
-        padding: 2px 8px;
+        padding: 4px 12px;
     }}
 
-    /* Dialogs */
+    /* ---- DIALOGS ---- */
     QDialog {{
         background-color: {COLORS['canvas_parchment']};
     }}
@@ -139,7 +166,7 @@ def light_stylesheet() -> str:
         border: 1px solid {COLORS['hairline']};
         border-radius: 8px;
         padding: 8px 12px;
-        font-size: 14px;
+        font-size: 17px;
     }}
     QLineEdit:focus, QComboBox:focus {{
         border: 2px solid {COLORS['primary_focus']};
@@ -149,16 +176,16 @@ def light_stylesheet() -> str:
         padding-right: 8px;
     }}
 
-    /* Menu */
+    /* ---- MENU ---- */
     QMenu {{
         background-color: {COLORS['canvas']};
         border: 1px solid {COLORS['hairline']};
-        border-radius: 8px;
+        border-radius: 11px;
         padding: 4px;
     }}
     QMenu::item {{
-        padding: 6px 24px;
-        border-radius: 4px;
+        padding: 8px 28px;
+        border-radius: 5px;
     }}
     QMenu::item:selected {{
         background-color: {COLORS['divider_soft']};
