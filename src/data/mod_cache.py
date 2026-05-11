@@ -1,10 +1,12 @@
 """Mod cache: JSON persistence for scanned mod lists with timestamp invalidation.
 
 Cache lives at %APPDATA%/Roaming/RimHululu/mod-cache/{instance_id}.json
-Cache is invalidated when any scanned directory's modification time changes.
+Cache is invalidated when: code version changes, or any scanned directory changes.
 """
+
+CACHE_VERSION = 1  # Bump when scanner logic changes to auto-invalidate old caches
+
 import os
-import time
 from pathlib import Path
 from typing import Optional
 
@@ -81,9 +83,11 @@ def _dict_to_mod(d: dict) -> ModInfo:
 
 
 def get_cached_mods(instance: GameInstance) -> Optional[list[ModInfo]]:
-    """Return cached mods if fingerprint matches, otherwise None."""
+    """Return cached mods if fingerprint matches and version is current."""
     cache_entry = config_store.load_mod_cache_meta(instance.id)
     if not cache_entry:
+        return None
+    if cache_entry.get("cache_version") != CACHE_VERSION:
         return None
     current_fp = _compute_fingerprint(instance)
     if cache_entry.get("fingerprint") != current_fp:
@@ -95,11 +99,12 @@ def get_cached_mods(instance: GameInstance) -> Optional[list[ModInfo]]:
 
 
 def save_mod_cache(instance: GameInstance, mods: list[ModInfo]) -> None:
-    """Save mod list and fingerprint to cache."""
+    """Save mod list, fingerprint, and cache version."""
     config_store.save_mod_cache(
         instance.id,
         [_mod_to_dict(m) for m in mods],
         _compute_fingerprint(instance),
+        CACHE_VERSION,
     )
 
 

@@ -7,7 +7,7 @@ from PySide6.QtWidgets import (
     QAbstractItemView, QLabel, QPushButton, QHBoxLayout,
     QMenu,
 )
-from PySide6.QtCore import Qt, QAbstractTableModel, QModelIndex, Signal, QThread
+from PySide6.QtCore import Qt, QAbstractTableModel, QModelIndex, Signal, QThread, QByteArray, QMimeData
 from PySide6.QtGui import QColor
 
 from src.models.instance import GameInstance
@@ -118,23 +118,49 @@ class ModTableModel(QAbstractTableModel):
     def supportedDropActions(self):
         return Qt.MoveAction
 
-    def moveRows(self, source_parent, source_first, source_last,
-                 dest_parent, dest_child):
-        """Handle drag-drop reorder (called by Qt for InternalMove)."""
-        if source_first < 0 or source_last >= len(self._mods):
-            return False
-        if dest_child < 0 or dest_child > len(self._mods):
+    def mimeData(self, indexes):
+        """Serialize dragged row indices for InternalMove."""
+        rows = sorted({idx.row() for idx in indexes})
+        data = QMimeData()
+        data.setData("application/x-rimhululu-rows",
+                     QByteArray(",".join(str(r) for r in rows).encode()))
+        return data
+
+    def canDropMimeData(self, data, action, row, column, parent):
+        return data.hasFormat("application/x-rimhululu-rows")
+
+    def dropMimeData(self, data, action, row, column, parent):
+        """Reorder rows based on drag-drop. Called by Qt InternalMove."""
+        if not data.hasFormat("application/x-rimhululu-rows"):
             return False
 
-        count = source_last - source_first + 1
-        self.beginMoveRows(source_parent, source_first, source_last,
-                           dest_parent, dest_child)
-        items = self._mods[source_first:source_last + 1]
-        del self._mods[source_first:source_last + 1]
-        adjusted = dest_child if dest_child <= source_first else dest_child - count
-        for item in reversed(items):
-            self._mods.insert(adjusted, item)
-        self.endMoveRows()
+        encoded = bytes(data.data("application/x-rimhululu-rows")).decode()
+        source_rows = [int(r) for r in encoded.split(",")]
+        if not source_rows:
+            return False
+
+        if row < 0:
+            row = self.rowCount()
+
+        # Move each source row to the target position
+        moved = []
+        for src in source_rows:
+            moved.append(self._mods[src])
+
+        # Remove from highest index first to preserve lower indices
+        for src in sorted(source_rows, reverse=True):
+            del self._mods[src]
+
+        # Adjust target for previously removed rows
+        insert_at = row
+        for i, src in enumerate(sorted(source_rows)):
+            if src < row:
+                insert_at -= 1
+
+        for item in reversed(moved):
+            self._mods.insert(insert_at, item)
+
+        self.layoutChanged.emit()
         return True
 
 

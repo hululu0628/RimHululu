@@ -133,10 +133,12 @@ def load_mod_cache(instance_id: str) -> list[dict]:
     return raw.get("mods", [])
 
 
-def save_mod_cache(instance_id: str, mods: list[dict], fingerprint: str = "") -> None:
+def save_mod_cache(instance_id: str, mods: list[dict],
+                   fingerprint: str = "", cache_version: int = 0) -> None:
     from datetime import datetime
     path = _get_data_dir() / "mod-cache" / f"{instance_id}.json"
     _write_json(path, {
+        "cache_version": cache_version,
         "fingerprint": fingerprint,
         "updated_at": datetime.now().isoformat(),
         "mods": mods,
