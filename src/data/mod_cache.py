@@ -11,7 +11,7 @@ from typing import Optional
 from src.models.mod import ModInfo
 from src.models.instance import GameInstance
 from src.data import config_store
-from src.services.steam_service import get_workshop_path
+from src.services.steam_service import get_workshop_paths
 
 
 def _get_source_dirs(instance: GameInstance) -> list[str]:
@@ -23,9 +23,8 @@ def _get_source_dirs(instance: GameInstance) -> list[str]:
         dirs.append(data)
     if os.path.isdir(mods):
         dirs.append(mods)
-    workshop = get_workshop_path()
-    if workshop and os.path.isdir(workshop):
-        dirs.append(workshop)
+    for w in get_workshop_paths():
+        dirs.append(w)
     return dirs
 
 

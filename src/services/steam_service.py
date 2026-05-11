@@ -93,15 +93,19 @@ def get_all_steam_libraries() -> list[str]:
 
 
 def get_workshop_path() -> str:
-    """Return RimWorld Workshop content folder path, or "" if not found.
+    """Return first Workshop path found (backward compatible)."""
+    paths = get_workshop_paths()
+    return paths[0] if paths else ""
 
-    Searches all Steam libraries, returns the one containing RimWorld mods.
-    """
+
+def get_workshop_paths() -> list[str]:
+    """Return ALL RimWorld Workshop content folder paths across all libraries."""
+    result = []
     for lib in get_all_steam_libraries():
         workshop = os.path.join(lib, "steamapps", "workshop", "content", "294100")
         if os.path.isdir(workshop):
-            return workshop
-    return ""
+            result.append(workshop)
+    return result
 
 
 def get_steam_rimworld_path() -> str:

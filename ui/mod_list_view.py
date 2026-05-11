@@ -110,7 +110,7 @@ class ModTableModel(QAbstractTableModel):
         return None
 
     def flags(self, index):
-        f = Qt.ItemIsSelectable | Qt.ItemIsEnabled | Qt.ItemIsDragEnabled | Qt.ItemIsDropEnabled
+        f = Qt.ItemIsSelectable | Qt.ItemIsEnabled
         if index.column() == 0:
             mod = self._mods[index.row()]
             if not mod.is_dlc and mod.source != "gamedata":

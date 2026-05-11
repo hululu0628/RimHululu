@@ -8,7 +8,7 @@ from typing import Optional
 
 from src.models.mod import ModInfo
 from src.models.instance import GameInstance
-from src.services.steam_service import get_workshop_path
+from src.services.steam_service import get_workshop_paths
 
 
 def scan_all_mods(instance: GameInstance) -> list[ModInfo]:
@@ -42,9 +42,8 @@ def scan_all_mods(instance: GameInstance) -> list[ModInfo]:
                 mod = _parse_about_xml(about, full, "local")
                 mods.append(mod)
 
-    # 3. Steam Workshop
-    workshop = get_workshop_path()
-    if workshop and os.path.isdir(workshop):
+    # 3. Steam Workshop (all libraries)
+    for workshop in get_workshop_paths():
         for folder in sorted(os.listdir(workshop)):
             full = os.path.join(workshop, folder)
             if not os.path.isdir(full):
