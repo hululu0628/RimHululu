@@ -7,9 +7,9 @@ White primary CTA pill. Inter font. Hairline 1px borders on all cards.
 # DESIGN.md Raycast colors
 C = {
     "canvas": "#07080a",
-    "surface": "#0d0d0d",
-    "surface_elevated": "#101111",
-    "surface_card": "#121212",
+    "surface": "#111111",
+    "surface_elevated": "#151515",
+    "surface_card": "#1a1a1a",
     "hairline": "#242728",
     "hairline_soft": "rgba(255,255,255,0.08)",
     "hairline_strong": "rgba(255,255,255,0.16)",
@@ -40,7 +40,7 @@ def raycast_stylesheet() -> str:
     QWidget {{
         background-color: {C['canvas']};
         font-family: {FONT};
-        font-size: 16px;
+        font-size: 18px;
         color: {C['body']};
     }}
 
@@ -48,16 +48,16 @@ def raycast_stylesheet() -> str:
     QListWidget {{
         background-color: {C['surface']};
         border: 1px solid {C['hairline']};
-        border-radius: 10px;
-        padding: 6px;
+        border-radius: 12px;
+        padding: 8px;
         outline: none;
-        font-size: 14px;
+        font-size: 15px;
         color: {C['body']};
     }}
     QListWidget::item {{
-        padding: 12px 10px;
-        border-radius: 6px;
-        margin: 1px 0;
+        padding: 14px 12px;
+        border-radius: 8px;
+        margin: 2px 0;
     }}
     QListWidget::item:selected {{
         background-color: {C['surface_elevated']};
@@ -71,10 +71,10 @@ def raycast_stylesheet() -> str:
     QTableView {{
         background-color: {C['surface']};
         border: 1px solid {C['hairline']};
-        border-radius: 10px;
+        border-radius: 12px;
         gridline-color: {C['hairline']};
         outline: none;
-        font-size: 14px;
+        font-size: 15px;
         color: {C['body']};
     }}
     QTableView::item {{
@@ -90,8 +90,8 @@ def raycast_stylesheet() -> str:
         color: {C['mute']};
         border: none;
         border-bottom: 1px solid {C['hairline_strong']};
-        padding: 8px 12px;
-        font-size: 12px;
+        padding: 10px 12px;
+        font-size: 13px;
         font-weight: 500;
     }}
 
@@ -102,9 +102,9 @@ def raycast_stylesheet() -> str:
         background-color: {C['surface_elevated']};
         color: {C['on_dark']};
         border: 1px solid {C['hairline']};
-        border-radius: 8px;
-        padding: 8px 16px;
-        font-size: 14px;
+        border-radius: 10px;
+        padding: 10px 18px;
+        font-size: 15px;
         font-weight: 500;
     }}
     QPushButton:hover {{
@@ -122,9 +122,9 @@ def raycast_stylesheet() -> str:
         background-color: {C['primary']};
         color: {C['on_primary']};
         border: none;
-        border-radius: 8px;
-        padding: 8px 16px;
-        font-size: 14px;
+        border-radius: 10px;
+        padding: 10px 18px;
+        font-size: 15px;
         font-weight: 500;
     }}
     QPushButton#primaryBtn:hover {{
@@ -136,9 +136,9 @@ def raycast_stylesheet() -> str:
         background-color: transparent;
         color: {C['on_dark']};
         border: 1px solid {C['hairline_strong']};
-        border-radius: 8px;
-        padding: 6px 14px;
-        font-size: 14px;
+        border-radius: 10px;
+        padding: 8px 16px;
+        font-size: 15px;
         font-weight: 500;
     }}
     QPushButton#outlineBtn:hover {{
@@ -156,8 +156,8 @@ def raycast_stylesheet() -> str:
         background-color: {C['canvas']};
         color: {C['ash']};
         border-top: 1px solid {C['hairline']};
-        font-size: 12px;
-        padding: 4px 12px;
+        font-size: 13px;
+        padding: 6px 14px;
     }}
 
     /* ---- DIALOG ---- */
@@ -168,9 +168,9 @@ def raycast_stylesheet() -> str:
         background-color: {C['surface_elevated']};
         color: {C['on_dark']};
         border: 1px solid {C['hairline']};
-        border-radius: 8px;
-        padding: 8px 12px;
-        font-size: 14px;
+        border-radius: 10px;
+        padding: 10px 14px;
+        font-size: 15px;
     }}
     QLineEdit:focus, QComboBox:focus {{
         border: 1px solid {C['hairline_strong']};
@@ -202,8 +202,9 @@ def raycast_stylesheet() -> str:
 
     /* ---- CHROME ---- */
     QSplitter::handle {{
-        background-color: {C['hairline']};
-        width: 1px;
+        background-color: {C['canvas']};
+        width: 6px;
+        margin: 0 2px;
     }}
 
     QScrollBar:vertical {{

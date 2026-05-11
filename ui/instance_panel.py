@@ -19,7 +19,7 @@ class InstancePanel(QWidget):
         super().__init__()
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(6)
+        layout.setSpacing(10)
 
         # Instance selector
         self.combo = QComboBox()

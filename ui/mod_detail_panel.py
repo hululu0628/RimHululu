@@ -23,18 +23,18 @@ class ModDetailPanel(QWidget):
         self.tabs.setStyleSheet("""
             QTabWidget::pane {
                 border: 1px solid #242728;
-                border-radius: 10px;
-                background-color: #0d0d0d;
+                border-radius: 12px;
+                background-color: #111111;
             }
             QTabBar::tab {
-                background: #101111;
+                background: #151515;
                 color: #9c9c9d;
-                padding: 6px 16px;
+                padding: 8px 20px;
                 border: none;
-                font-size: 13px;
+                font-size: 14px;
             }
             QTabBar::tab:selected {
-                background: #0d0d0d;
+                background: #111111;
                 color: #ffffff;
             }
         """)
@@ -46,7 +46,7 @@ class ModDetailPanel(QWidget):
         info_layout.setSpacing(8)
 
         self.form_layout = QFormLayout()
-        self.form_layout.setSpacing(6)
+        self.form_layout.setSpacing(10)
         self.form_layout.setLabelAlignment(Qt.AlignRight | Qt.AlignTop)
 
         self.lbl_name = QLabel("—")
@@ -57,13 +57,13 @@ class ModDetailPanel(QWidget):
         self.lbl_path = QLabel("—")
         self.lbl_path.setWordWrap(True)
 
-        ls = "font-size: 13px; color: #cdcdcd; background: transparent;"
+        ls = "font-size: 15px; color: #cdcdcd; background: transparent;"
         self.lbl_name.setStyleSheet(ls)
-        self.lbl_pid.setStyleSheet("font-size: 11px; color: #9c9c9d; background: transparent;")
+        self.lbl_pid.setStyleSheet("font-size: 13px; color: #9c9c9d; background: transparent;")
         self.lbl_author.setStyleSheet(ls)
         self.lbl_version.setStyleSheet(ls)
         self.lbl_source.setStyleSheet(ls)
-        self.lbl_path.setStyleSheet("font-size: 11px; background: transparent;")
+        self.lbl_path.setStyleSheet("font-size: 13px; background: transparent;")
 
         self.form_layout.addRow("名称", self.lbl_name)
         self.form_layout.addRow("ID", self.lbl_pid)

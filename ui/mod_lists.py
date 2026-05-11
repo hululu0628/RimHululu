@@ -36,7 +36,7 @@ class SourceBarDelegate(QStyledItemDelegate):
         painter.restore()
 
     def sizeHint(self, option, index):
-        return QSize(0, 28)
+        return QSize(0, 32)
 
 
 class _ModListWidget(QListWidget):
@@ -64,7 +64,7 @@ class _ModListWidget(QListWidget):
             item.setData(Qt.UserRole, m.package_id)
             item.setData(SOURCE_ROLE, m.source)
             item.setToolTip(f"{m.package_id}\n{m.source_path}")
-            item.setSizeHint(QSize(0, 28))
+            item.setSizeHint(QSize(0, 32))
             self.addItem(item)
 
     def get_mods(self):

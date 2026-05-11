@@ -28,8 +28,8 @@ class MainWindow(QMainWindow):
         # LEFT PANEL: instance selector + mod detail
         self.left_panel = QWidget()
         left_layout = QVBoxLayout(self.left_panel)
-        left_layout.setContentsMargins(8, 8, 4, 8)
-        left_layout.setSpacing(8)
+        left_layout.setContentsMargins(12, 12, 8, 12)
+        left_layout.setSpacing(12)
 
         self.instance_panel = InstancePanel()
         self.instance_panel.instance_changed.connect(self._on_instance_changed)
@@ -185,7 +185,7 @@ class MainWindow(QMainWindow):
             item.setData(Qt.UserRole, mod.package_id)
             from ui.mod_lists import SOURCE_ROLE
             item.setData(SOURCE_ROLE, mod.source)
-            item.setSizeHint(QSize(0, 28))
+            item.setSizeHint(QSize(0, 32))
             dst_list.insertItem(min(row + i, dst_list.count()), item)
 
         self.enabled_list.header.setText(
