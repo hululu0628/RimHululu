@@ -113,16 +113,40 @@ def list_instance_ids() -> list[str]:
 
 # ---- Mod cache ----
 
+def load_mod_cache_meta(instance_id: str) -> dict:
+    """Return {fingerprint: ..., updated_at: ...} or {} if no cache."""
+    path = _get_data_dir() / "mod-cache" / f"{instance_id}.json"
+    if not path.exists():
+        return {}
+    raw = _read_json(path)
+    return {
+        "fingerprint": raw.get("fingerprint", ""),
+        "updated_at": raw.get("updated_at", ""),
+    }
+
+
 def load_mod_cache(instance_id: str) -> list[dict]:
     path = _get_data_dir() / "mod-cache" / f"{instance_id}.json"
     if not path.exists():
         return []
-    return _read_json(path)
+    raw = _read_json(path)
+    return raw.get("mods", [])
 
 
-def save_mod_cache(instance_id: str, mods: list[dict]) -> None:
+def save_mod_cache(instance_id: str, mods: list[dict], fingerprint: str = "") -> None:
+    from datetime import datetime
     path = _get_data_dir() / "mod-cache" / f"{instance_id}.json"
-    _write_json(path, mods)
+    _write_json(path, {
+        "fingerprint": fingerprint,
+        "updated_at": datetime.now().isoformat(),
+        "mods": mods,
+    })
+
+
+def clear_mod_cache(instance_id: str) -> None:
+    path = _get_data_dir() / "mod-cache" / f"{instance_id}.json"
+    if path.exists():
+        path.unlink()
 
 
 # ---- ModsConfig backups ----

@@ -1,29 +1,57 @@
-"""Mod list view - tabular display of mods with drag-reorder, enable/disable."""
+"""Mod list view - tabular display with drag-reorder, enable/disable checkboxes."""
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QTableView, QHeaderView,
     QAbstractItemView, QLabel, QPushButton, QHBoxLayout,
 )
-from PySide6.QtCore import Qt, QAbstractTableModel, QModelIndex, Signal
+from PySide6.QtCore import Qt, QAbstractTableModel, QModelIndex, Signal, QThread
+from PySide6.QtGui import QColor
 
 from src.models.instance import GameInstance
+from src.models.mod import ModInfo
+
+
+class ScanWorker(QThread):
+    """Background thread for mod scanning."""
+    finished_scan = Signal(list)
+
+    def __init__(self, instance: GameInstance):
+        super().__init__()
+        self.instance = instance
+
+    def run(self):
+        from src.data.mod_cache import get_cached_mods, save_mod_cache
+        from src.services.mod_scanner import scan_all_mods
+
+        cached = get_cached_mods(self.instance)
+        if cached is not None:
+            self.finished_scan.emit(cached)
+            return
+
+        mods = scan_all_mods(self.instance)
+        if mods:
+            save_mod_cache(self.instance, mods)
+        self.finished_scan.emit(mods)
 
 
 class ModTableModel(QAbstractTableModel):
-    COLUMNS = ["启用", "Package ID", "名称", "版本", "来源"]
+    COLUMNS = ["", "Package ID", "名称", "版本", "来源"]
 
     def __init__(self):
         super().__init__()
-        self._mods: list[dict] = []
+        self._mods: list[ModInfo] = []
         self._enabled: set[str] = set()
 
-    def set_data(self, mods: list[dict], enabled: set[str]):
+    def set_data(self, mods: list[ModInfo], enabled: set[str]):
         self.beginResetModel()
         self._mods = mods
-        self._enabled = enabled
+        self._enabled = set(enabled)
         self.endResetModel()
 
-    def enabled_package_ids(self) -> set[str]:
-        return self._enabled
+    def mods(self) -> list[ModInfo]:
+        return list(self._mods)
+
+    def enabled_package_ids(self) -> list[str]:
+        return [m.package_id for m in self._mods if m.package_id in self._enabled]
 
     def rowCount(self, parent=QModelIndex()):
         return len(self._mods)
@@ -43,93 +71,172 @@ class ModTableModel(QAbstractTableModel):
         col = index.column()
 
         if col == 0 and role == Qt.CheckStateRole:
-            return Qt.Checked if mod["package_id"] in self._enabled else Qt.Unchecked
+            return Qt.Checked if mod.package_id in self._enabled else Qt.Unchecked
 
         if role == Qt.DisplayRole:
             if col == 1:
-                return mod.get("package_id", "")
+                return mod.package_id
             elif col == 2:
-                return mod.get("name", "")
+                return mod.name
             elif col == 3:
-                return mod.get("mod_version", "")
+                return mod.mod_version
             elif col == 4:
-                return mod.get("source", "local")
+                labels = {"gamedata": "Core/DLC", "local": "本地", "steam": "Steam"}
+                return labels.get(mod.source, mod.source)
+            return ""
+
+        if role == Qt.ForegroundRole:
+            if mod.is_dlc:
+                return QColor("#cc6600")
+            if mod.source == "gamedata":
+                return QColor("#555555")
+
+        if role == Qt.ToolTipRole:
+            lines = [f"Package ID: {mod.package_id}", f"Name: {mod.name}",
+                     f"Author: {mod.author}", f"Source: {mod.source_path}"]
+            if mod.dependencies:
+                lines.append(f"依赖: {', '.join(mod.dependencies)}")
+            if mod.load_after:
+                lines.append(f"Load After: {', '.join(mod.load_after)}")
+            if mod.incompatible_with:
+                lines.append(f"不兼容: {', '.join(mod.incompatible_with)}")
+            return "\n".join(lines)
+
         return None
 
     def flags(self, index):
-        f = super().flags(index)
+        f = Qt.ItemIsSelectable | Qt.ItemIsEnabled | Qt.ItemIsDragEnabled | Qt.ItemIsDropEnabled
         if index.column() == 0:
             mod = self._mods[index.row()]
-            if not mod.get("is_dlc", False):
+            if not mod.is_dlc and mod.source != "gamedata":
                 f |= Qt.ItemIsUserCheckable
         return f
 
     def setData(self, index, value, role=Qt.EditRole):
         if index.column() == 0 and role == Qt.CheckStateRole:
             mod = self._mods[index.row()]
-            pid = mod["package_id"]
-            if mod.get("is_dlc", False):
+            if mod.is_dlc or mod.source == "gamedata":
                 return False
             if value == Qt.Checked:
-                self._enabled.add(pid)
+                self._enabled.add(mod.package_id)
             else:
-                self._enabled.discard(pid)
+                self._enabled.discard(mod.package_id)
             self.dataChanged.emit(index, index, [role])
             return True
         return False
 
-    # Drag-drop support
     def supportedDropActions(self):
         return Qt.MoveAction
 
-    def flags(self, index):
-        f = Qt.ItemIsSelectable | Qt.ItemIsEnabled | Qt.ItemIsDragEnabled
-        if index.column() == 0:
-            mod = self._mods[index.row()]
-            if not mod.get("is_dlc", False):
-                f |= Qt.ItemIsUserCheckable
-        return f
+    def moveRow(self, source_parent, source_row, dest_parent, dest_child):
+        """Handle drag-drop reorder of rows."""
+        if source_row < 0 or source_row >= len(self._mods):
+            return False
+        if dest_child < 0 or dest_child > len(self._mods):
+            return False
+        self.beginMoveRows(source_parent, source_row, source_row,
+                           dest_parent, dest_child)
+        mod = self._mods.pop(source_row)
+        # Adjust dest index if moving downward
+        if source_row < dest_child:
+            dest_child -= 1
+        self._mods.insert(dest_child, mod)
+        self.endMoveRows()
+        return True
 
 
 class ModListView(QWidget):
+    mod_list_changed = Signal()
+
     def __init__(self):
         super().__init__()
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
 
-        # Toolbar
         toolbar = QHBoxLayout()
-        self.info_label = QLabel("Mod 列表")
+        self.info_label = QLabel("未选择实例")
         toolbar.addWidget(self.info_label)
         toolbar.addStretch()
-        self.refresh_btn = QPushButton("刷新")
-        self.refresh_btn.clicked.connect(self._on_refresh)
-        toolbar.addWidget(self.refresh_btn)
+        self.scan_btn = QPushButton("重新扫描")
+        self.scan_btn.clicked.connect(self._on_refresh)
+        toolbar.addWidget(self.scan_btn)
         layout.addLayout(toolbar)
 
-        # Table
         self.table = QTableView()
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
-        self.table.setSelectionMode(QAbstractItemView.SingleSelection)
+        self.table.setSelectionMode(QAbstractItemView.ExtendedSelection)
         self.table.setDragEnabled(True)
         self.table.setAcceptDrops(True)
         self.table.setDragDropMode(QAbstractItemView.InternalMove)
         self.table.setDropIndicatorShown(True)
-        self.table.horizontalHeader().setStretchLastSection(True)
-        self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeToContents)
+        self.table.setDragDropOverwriteMode(False)
+        self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.Fixed)
+        self.table.setColumnWidth(0, 30)
+        self.table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeToContents)
+        self.table.horizontalHeader().setSectionResizeMode(2, QHeaderView.Stretch)
+        self.table.horizontalHeader().setSectionResizeMode(3, QHeaderView.ResizeToContents)
+        self.table.horizontalHeader().setSectionResizeMode(4, QHeaderView.ResizeToContents)
         layout.addWidget(self.table)
+
+        self.detail_label = QLabel("")
+        self.detail_label.setStyleSheet("color: #666; padding: 4px; font-size: 12px;")
+        layout.addWidget(self.detail_label)
 
         self._model = ModTableModel()
         self.table.setModel(self._model)
+        self.table.selectionModel().selectionChanged.connect(self._on_selection_changed)
+        self._model.dataChanged.connect(lambda: self.mod_list_changed.emit())
+
         self._instance: GameInstance = None
+        self._worker: ScanWorker = None
 
     def load_instance(self, instance: GameInstance):
-        """Called when an instance is selected. Will be fleshed out in Phase 3."""
         self._instance = instance
         self.info_label.setText(f"实例: {instance.name} [{instance.detected_version}]")
-        # Placeholder: Phase 3 will scan mods and populate the table
+        self.detail_label.setText("正在扫描 Mod...")
+        self.scan_btn.setEnabled(False)
         self._model.set_data([], set())
+
+        self._worker = ScanWorker(instance)
+        self._worker.finished_scan.connect(self._on_scan_done)
+        self._worker.start()
+
+    def _on_scan_done(self, mods: list[ModInfo]):
+        self.scan_btn.setEnabled(True)
+        count = len(mods)
+        dlc_count = sum(1 for m in mods if m.is_dlc)
+        steam_count = sum(1 for m in mods if m.source == "steam")
+
+        enabled = {m.package_id for m in mods if m.source == "gamedata"}
+        self._model.set_data(mods, enabled)
+        self.detail_label.setText(
+            f"共 {count} 个 Mod | Core/DLC: {dlc_count} | Steam: {steam_count} | "
+            f"已启用: {len(enabled)}"
+        )
+
+    def _on_selection_changed(self):
+        idx = self.table.currentIndex()
+        if not idx.isValid():
+            return
+        mod = self._model._mods[idx.row()]
+        self.detail_label.setText(
+            f"选中: {mod.name} ({mod.package_id}) | "
+            f"来源: {mod.source} | 路径: {mod.source_path}"
+        )
 
     def _on_refresh(self):
         if self._instance:
+            from src.data.mod_cache import invalidate_cache
+            invalidate_cache(self._instance.id)
             self.load_instance(self._instance)
+
+    def get_active_order(self) -> list[str]:
+        return [m.package_id for m in self._model._mods
+                if m.package_id in self._model._enabled]
+
+    def all_mods(self) -> list[ModInfo]:
+        return self._model.mods()
+
+    def set_active_mods(self, package_ids: list[str]):
+        self._model._enabled = set(pkg.lower() for pkg in package_ids)
+        self._model.layoutChanged.emit()
