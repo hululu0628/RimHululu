@@ -18,16 +18,34 @@ def create_instance(
         name=name,
         game_path=game_path,
         instance_type=instance_type,
-        save_data_path=save_data_path,
+        save_data_path="",
         steam_beta_branch=steam_beta_branch,
     )
     instance.detected_version = detect_game_version(game_path)
+    _finalize_save_path(instance, save_data_path)
     config_store.save_instance(instance)
     return instance
 
 
+def _finalize_save_path(instance: GameInstance, user_save_path: str):
+    """Set instance.save_data_path based on instance_type and user input."""
+    if instance.instance_type in ("steam", "steam_depot"):
+        instance.save_data_path = ""
+        return
+    if user_save_path:
+        instance.save_data_path = user_save_path
+        return
+    # Local with no user path: auto-generate isolated directory
+    appdata = os.environ.get("APPDATA", "")
+    if not appdata:
+        appdata = str(os.path.join(os.path.expanduser("~"), "AppData", "Roaming"))
+    instance.save_data_path = os.path.join(
+        appdata, "RimHululu", "instances", instance.id, "data")
+
+
 def update_instance(instance: GameInstance) -> None:
     instance.detected_version = detect_game_version(instance.game_path)
+    _finalize_save_path(instance, instance.save_data_path)
     config_store.save_instance(instance)
 
 

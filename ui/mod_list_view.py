@@ -214,7 +214,17 @@ class ModListView(QWidget):
         dlc_count = sum(1 for m in mods if m.is_dlc)
         steam_count = sum(1 for m in mods if m.source == "steam")
 
-        enabled = {m.package_id for m in mods if m.source == "gamedata"}
+        # Try to restore existing ModsConfig state
+        from src.services.config_service import read_mods_config
+        existing = read_mods_config(self._instance)
+        if existing and existing.active_mods:
+            enabled = set(pkg.lower() for pkg in existing.active_mods)
+            # Sort mods to match existing load order
+            order_map = {pkg.lower(): i for i, pkg in enumerate(existing.active_mods)}
+            mods.sort(key=lambda m: order_map.get(m.package_id.lower(), 9999))
+        else:
+            enabled = {m.package_id for m in mods if m.source == "gamedata"}
+
         self._model.set_data(mods, enabled)
         self.detail_label.setText(
             f"共 {count} 个 Mod | Core/DLC: {dlc_count} | Steam: {steam_count} | "

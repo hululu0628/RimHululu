@@ -46,15 +46,17 @@ class InstanceEditDialog(QDialog):
         self.type_combo.currentTextChanged.connect(self._on_type_changed)
         form.addRow("类型:", self.type_combo)
 
-        # Save data path
+        # Save data path (Local only — hidden for Steam)
         save_row = QHBoxLayout()
         self.save_path_edit = QLineEdit()
-        self.save_path_edit.setPlaceholderText("留空使用默认位置，或输入自定义路径...")
+        self.save_path_edit.setPlaceholderText("留空自动生成隔离目录，或输入自定义路径...")
         self.save_browse_btn = QPushButton("浏览...")
         self.save_browse_btn.clicked.connect(self._browse_save_path)
         save_row.addWidget(self.save_path_edit)
         save_row.addWidget(self.save_browse_btn)
-        form.addRow("存档路径:", save_row)
+        self.save_path_label = QLabel("存档路径:")
+        self.save_path_widgets = [self.save_path_label, self.save_path_edit, self.save_browse_btn]
+        form.addRow(self.save_path_label, save_row)
 
         layout.addLayout(form)
 
@@ -112,7 +114,11 @@ class InstanceEditDialog(QDialog):
             )
 
     def _on_type_changed(self, text: str):
-        if text == "steam":
+        is_steam = (text == "steam")
+        for w in self.save_path_widgets:
+            w.setVisible(not is_steam)
+        if is_steam:
+            self.save_path_edit.clear()
             steam_path = get_steam_rimworld_path()
             if steam_path and not self.path_edit.text():
                 self.path_edit.setText(steam_path)
@@ -128,17 +134,23 @@ class InstanceEditDialog(QDialog):
             QMessageBox.warning(self, "路径无效", f"目录不存在:\n{path}")
             return
 
+        inst_type = self.type_combo.currentText()
+        if inst_type == "steam":
+            save_path = ""
+        else:
+            save_path = self.save_path_edit.text().strip()
+
         if self._editing:
             self._instance.name = name
             self._instance.game_path = path
-            self._instance.instance_type = self.type_combo.currentText()
-            self._instance.save_data_path = self.save_path_edit.text().strip()
+            self._instance.instance_type = inst_type
+            self._instance.save_data_path = save_path
             update_instance(self._instance)
         else:
             create_instance(
                 name=name,
                 game_path=path,
-                instance_type=self.type_combo.currentText(),
-                save_data_path=self.save_path_edit.text().strip(),
+                instance_type=inst_type,
+                save_data_path=save_path,
             )
         self.accept()

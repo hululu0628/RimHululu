@@ -12,14 +12,23 @@ def _config_dir(instance: GameInstance) -> str:
     """Return the Config directory for this instance."""
     if instance.save_data_path:
         return os.path.join(instance.save_data_path, "Config")
-    # Default RimWorld config location on Windows
+    return os.path.join(get_default_config_root(), "Config")
+
+
+def get_default_config_root() -> str:
+    """Return RimWorld's default config/save root directory."""
     appdata = os.environ.get("APPDATA", "")
     local_low = appdata.replace("Roaming", "LocalLow") if "Roaming" in appdata else ""
     if not local_low:
         import tempfile
-        return os.path.join(tempfile.gettempdir(), "RimHululu_Config")
+        return tempfile.gettempdir()
     return os.path.join(local_low, "Ludeon Studios",
-                        "RimWorld by Ludeon Studios", "Config")
+                        "RimWorld by Ludeon Studios")
+
+
+def get_default_config_dir() -> str:
+    """Return RimWorld's default Config directory."""
+    return os.path.join(get_default_config_root(), "Config")
 
 
 def _mods_config_path(instance: GameInstance) -> str:
@@ -98,9 +107,16 @@ def write_mods_config(instance: GameInstance, active_mods: list[str],
     tree.write(path, encoding="utf-8", xml_declaration=True)
 
 
-def ensure_save_data_dirs(instance: GameInstance) -> None:
-    """Create Config/ and Saves/ directories if they don't exist."""
-    base = instance.save_data_path or os.path.dirname(_config_dir(instance))
+def ensure_save_data_dirs(instance_or_path) -> None:
+    """Create Config/ and Saves/ directories. Accepts GameInstance or str path."""
+    if isinstance(instance_or_path, GameInstance):
+        inst = instance_or_path
+        if inst.save_data_path:
+            base = inst.save_data_path
+        else:
+            base = get_default_config_root()
+    else:
+        base = instance_or_path
     for sub in ("Config", "Saves"):
         d = os.path.join(base, sub)
         os.makedirs(d, exist_ok=True)

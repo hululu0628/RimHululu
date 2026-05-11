@@ -30,12 +30,16 @@ def _get_source_dirs(instance: GameInstance) -> list[str]:
 
 
 def _compute_fingerprint(instance: GameInstance) -> str:
-    """Compute a fingerprint from source directory mtimes."""
+    """Compute a fingerprint from subfolder listing + mtime."""
     parts = []
     for d in _get_source_dirs(instance):
         try:
+            items = sorted(os.listdir(d)) if os.path.isdir(d) else []
+            items_str = ",".join(items)
             mtime = os.path.getmtime(d)
-            parts.append(f"{d}:{mtime}")
+            import hashlib
+            digest = hashlib.md5(items_str.encode()).hexdigest()[:8]
+            parts.append(f"{d}:{mtime}:{len(items)}:{digest}")
         except OSError:
             parts.append(f"{d}:error")
     return "|".join(parts)

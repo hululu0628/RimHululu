@@ -65,27 +65,56 @@ def find_steam_path() -> str:
     return ""
 
 
-def get_workshop_path() -> str:
-    """Return RimWorld Workshop content folder path, or "" if not found."""
+def get_all_steam_libraries() -> list[str]:
+    """Return all Steam library paths (main + additional)."""
     steam_path = find_steam_path()
     if not steam_path:
-        return ""
+        return []
 
-    workshop = os.path.join(steam_path, "steamapps", "workshop", "content", "294100")
-    if os.path.isdir(workshop):
-        return workshop
+    libs = [steam_path]
+
+    # Parse libraryfolders.vdf for additional library paths
+    vdf_path = os.path.join(steam_path, "steamapps", "libraryfolders.vdf")
+    if os.path.isfile(vdf_path):
+        try:
+            import re
+            with open(vdf_path, "r", encoding="utf-8") as f:
+                content = f.read()
+            # Match "path"\t\t"C:\\path\\to\\library"
+            for m in re.finditer(r'"path"\s+"([^"]+)"', content):
+                p = m.group(1).replace("\\\\", "\\")
+                p = os.path.normpath(p)
+                if os.path.isdir(p) and p not in libs:
+                    libs.append(p)
+        except Exception:
+            pass
+
+    return libs
+
+
+def get_workshop_path() -> str:
+    """Return RimWorld Workshop content folder path, or "" if not found.
+
+    Searches all Steam libraries, returns the one containing RimWorld mods.
+    """
+    for lib in get_all_steam_libraries():
+        workshop = os.path.join(lib, "steamapps", "workshop", "content", "294100")
+        if os.path.isdir(workshop):
+            return workshop
     return ""
 
 
 def get_steam_rimworld_path() -> str:
-    """Return Steam-installed RimWorld directory, or "" if not found."""
-    steam_path = find_steam_path()
-    if not steam_path:
-        return ""
+    """Return Steam-installed RimWorld directory, or "" if not found.
 
-    common = os.path.join(steam_path, "steamapps", "common", "RimWorld")
-    if os.path.isdir(common):
-        return common
+    Searches all Steam libraries for the RimWorld installation.
+    """
+    for lib in get_all_steam_libraries():
+        common = os.path.join(lib, "steamapps", "common", "RimWorld")
+        if os.path.isdir(common) and os.path.isfile(
+            os.path.join(common, "RimWorldWin64.exe")
+        ):
+            return common
     return ""
 
 
