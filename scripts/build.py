@@ -15,7 +15,6 @@ def build():
         "--windowed",
         "--onefile",
         "--clean",
-        "--add-data", f"{root / 'DESIGN.md'};.",
         str(main_path),
     ]
 
