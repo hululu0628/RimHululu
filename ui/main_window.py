@@ -42,26 +42,26 @@ class MainWindow(QMainWindow):
         self.detail_panel = ModDetailPanel()
         left_layout.addWidget(self.detail_panel, 1)
 
-        # RIGHT PANEL: enabled + disabled mod lists
-        self.right_panel = QWidget()
-        right_layout = QHBoxLayout(self.right_panel)
-        right_layout.setContentsMargins(4, 8, 8, 8)
-        right_layout.setSpacing(8)
+        # RIGHT PANEL: enabled + disabled mod lists (resizable splitter)
+        self.right_splitter = QSplitter(Qt.Horizontal)
 
         self.enabled_list = EnabledList()
         self.enabled_list.list_widget.mods_dropped.connect(
             lambda src, pids: self._handle_drop("enabled", src, pids))
         self.enabled_list.mod_selected.connect(self._on_mod_selected)
-        right_layout.addWidget(self.enabled_list)
+        self.right_splitter.addWidget(self.enabled_list)
 
         self.disabled_list = DisabledList()
         self.disabled_list.list_widget.mods_dropped.connect(
             lambda src, pids: self._handle_drop("disabled", src, pids))
         self.disabled_list.mod_selected.connect(self._on_mod_selected)
-        right_layout.addWidget(self.disabled_list)
+        self.right_splitter.addWidget(self.disabled_list)
+
+        self.right_splitter.setStretchFactor(0, 1)
+        self.right_splitter.setStretchFactor(1, 1)
 
         splitter.addWidget(self.left_panel)
-        splitter.addWidget(self.right_panel)
+        splitter.addWidget(self.right_splitter)
         splitter.setStretchFactor(0, 1)
         splitter.setStretchFactor(1, 4)
         splitter.setSizes([280, 820])

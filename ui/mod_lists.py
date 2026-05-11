@@ -27,9 +27,7 @@ class _ModListWidget(QListWidget):
         self._mods = list(mods)
         self.clear()
         for m in self._mods:
-            icon = self._source_icon.get(m.source, "?")
-            text = f"{m.name}\n{icon} {m.mod_version or '—'}"
-            item = QListWidgetItem(text)
+            item = QListWidgetItem(m.name)
             item.setData(Qt.UserRole, m.package_id)
             item.setToolTip(f"{m.package_id}\n{m.source_path}")
             if m.is_dlc:
@@ -52,9 +50,7 @@ class _ModListWidget(QListWidget):
 
     def add_mod(self, mod):
         self._mods.append(mod)
-        icon = self._source_icon.get(mod.source, "?")
-        text = f"{mod.name}\n{icon} {mod.mod_version or '—'}"
-        item = QListWidgetItem(text)
+        item = QListWidgetItem(mod.name)
         item.setData(Qt.UserRole, mod.package_id)
         item.setToolTip(f"{mod.package_id}\n{mod.source_path}")
         if mod.is_dlc:
