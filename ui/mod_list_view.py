@@ -110,7 +110,7 @@ class ModTableModel(QAbstractTableModel):
         return None
 
     def flags(self, index):
-        f = Qt.ItemIsSelectable | Qt.ItemIsEnabled
+        f = Qt.ItemIsSelectable | Qt.ItemIsEnabled | Qt.ItemIsDropEnabled
         if index.column() > 0:
             f |= Qt.ItemIsDragEnabled
         return f
@@ -130,37 +130,40 @@ class ModTableModel(QAbstractTableModel):
         return data.hasFormat("application/x-rimhululu-rows")
 
     def dropMimeData(self, data, action, row, column, parent):
-        """Reorder rows based on drag-drop. Called by Qt InternalMove."""
+        """Reorder rows based on drag-drop."""
         if not data.hasFormat("application/x-rimhululu-rows"):
             return False
 
         encoded = bytes(data.data("application/x-rimhululu-rows")).decode()
-        source_rows = [int(r) for r in encoded.split(",")]
+        source_rows = sorted([int(r) for r in encoded.split(",")], reverse=True)
         if not source_rows:
             return False
 
         if row < 0:
             row = self.rowCount()
 
-        # Move each source row to the target position
-        moved = []
+        # Save items to move (from bottom to top)
+        moved = [self._mods[r] for r in reversed(source_rows)]
+
+        # Remove items from source positions (highest first)
         for src in source_rows:
-            moved.append(self._mods[src])
-
-        # Remove from highest index first to preserve lower indices
-        for src in sorted(source_rows, reverse=True):
+            self.beginRemoveRows(QModelIndex(), src, src)
             del self._mods[src]
+            self.endRemoveRows()
 
-        # Adjust target for previously removed rows
+        # Calculate insert position accounting for removed items above
         insert_at = row
-        for i, src in enumerate(sorted(source_rows)):
-            if src < row:
+        for src in source_rows:
+            if src < insert_at:
                 insert_at -= 1
 
-        for item in reversed(moved):
-            self._mods.insert(insert_at, item)
+        # Insert at destination
+        self.beginInsertRows(QModelIndex(), insert_at,
+                             insert_at + len(moved) - 1)
+        for i, item in enumerate(moved):
+            self._mods.insert(insert_at + i, item)
+        self.endInsertRows()
 
-        self.layoutChanged.emit()
         return True
 
 
@@ -187,7 +190,7 @@ class ModListView(QWidget):
         self.table.setSelectionMode(QAbstractItemView.ExtendedSelection)
         self.table.setDragEnabled(True)
         self.table.setAcceptDrops(True)
-        self.table.setDragDropMode(QAbstractItemView.InternalMove)
+        self.table.setDragDropMode(QAbstractItemView.DragDrop)
         self.table.setDropIndicatorShown(True)
         self.table.setDragDropOverwriteMode(False)
         self.table.setContextMenuPolicy(Qt.CustomContextMenu)
