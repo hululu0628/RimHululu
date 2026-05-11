@@ -111,10 +111,12 @@ class ModTableModel(QAbstractTableModel):
 
     def flags(self, index):
         f = Qt.ItemIsSelectable | Qt.ItemIsEnabled
+        if index.column() > 0:
+            f |= Qt.ItemIsDragEnabled     # drag only from non-checkbox columns
         if index.column() == 0:
             mod = self._mods[index.row()]
             if not mod.is_dlc and mod.source != "gamedata":
-                f |= Qt.ItemIsUserCheckable
+                f |= Qt.ItemIsUserCheckable  # checkbox only on column 0
         return f
 
     def setData(self, index, value, role=Qt.EditRole):
@@ -213,7 +215,7 @@ class ModListView(QWidget):
     def _on_scan_done(self, mods: list[ModInfo]):
         self.scan_btn.setEnabled(True)
         count = len(mods)
-        dlc_count = sum(1 for m in mods if m.is_dlc)
+        gamedata_count = sum(1 for m in mods if m.source == "gamedata")
         steam_count = sum(1 for m in mods if m.source == "steam")
 
         # Try to restore existing ModsConfig state
@@ -229,7 +231,7 @@ class ModListView(QWidget):
 
         self._model.set_data(mods, enabled)
         self.detail_label.setText(
-            f"共 {count} 个 Mod | Core/DLC: {dlc_count} | Steam: {steam_count} | "
+            f"共 {count} 个 Mod | Core/DLC: {gamedata_count} | Steam: {steam_count} | "
             f"已启用: {len(enabled)}"
         )
 
@@ -264,29 +266,31 @@ class ModListView(QWidget):
         index = self.table.indexAt(pos)
         if not index.isValid():
             return
-        mod = self._model._mods[index.row()]
+        row = index.row()
+        mod = self._model._mods[row]
         menu = QMenu(self)
 
         # Toggle enable/disable
-        is_enabled = mod.package_id in self._model._enabled
+        is_enabled = mod.package_id.lower() in self._model._enabled
         if not mod.is_dlc and mod.source != "gamedata":
             toggle_text = "禁用" if is_enabled else "启用"
             toggle_action = menu.addAction(toggle_text)
             toggle_action.triggered.connect(
-                lambda: self._toggle_mod(index.row()))
+                lambda r=row: self._toggle_mod(r))
 
         # Open mod folder
         open_action = menu.addAction("打开 Mod 文件夹")
         open_action.triggered.connect(
-            lambda: os.startfile(mod.source_path))
+            lambda p=mod.source_path: os.startfile(p))
 
         # Open Steam Workshop page
         if mod.steam_workshop_id:
+            wid = mod.steam_workshop_id
             steam_action = menu.addAction("Steam 创意工坊页面")
             steam_action.triggered.connect(
-                lambda: webbrowser.open(
+                lambda w=wid: webbrowser.open(
                     f"https://steamcommunity.com/sharedfiles/filedetails/"
-                    f"?id={mod.steam_workshop_id}"))
+                    f"?id={w}"))
 
         menu.exec(self.table.viewport().mapToGlobal(pos))
 

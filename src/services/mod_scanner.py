@@ -54,11 +54,6 @@ def scan_all_mods(instance: GameInstance) -> list[ModInfo]:
                 mod.steam_workshop_id = folder
                 mods.append(mod)
 
-    # Filter by game version
-    version = instance.detected_version
-    if version:
-        mods = _filter_by_version(mods, version)
-
     return mods
 
 
