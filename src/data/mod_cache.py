@@ -4,7 +4,7 @@ Cache lives at %APPDATA%/Roaming/RimHululu/mod-cache/{instance_id}.json
 Cache is invalidated when: code version changes, or any scanned directory changes.
 """
 
-CACHE_VERSION = 1  # Bump when scanner logic changes to auto-invalidate old caches
+CACHE_VERSION = 2  # Bump when scanner logic changes to auto-invalidate old caches
 
 import os
 from pathlib import Path
@@ -25,8 +25,9 @@ def _get_source_dirs(instance: GameInstance) -> list[str]:
         dirs.append(data)
     if os.path.isdir(mods):
         dirs.append(mods)
-    for w in get_workshop_paths():
-        dirs.append(w)
+    if instance.instance_type in ("steam", "steam_depot"):
+        for w in get_workshop_paths():
+            dirs.append(w)
     return dirs
 
 

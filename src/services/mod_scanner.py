@@ -42,17 +42,18 @@ def scan_all_mods(instance: GameInstance) -> list[ModInfo]:
                 mod = _parse_about_xml(about, full, "local")
                 mods.append(mod)
 
-    # 3. Steam Workshop (all libraries)
-    for workshop in get_workshop_paths():
-        for folder in sorted(os.listdir(workshop)):
-            full = os.path.join(workshop, folder)
-            if not os.path.isdir(full):
-                continue
-            about = os.path.join(full, "About", "About.xml")
-            if os.path.isfile(about):
-                mod = _parse_about_xml(about, full, "steam")
-                mod.steam_workshop_id = folder
-                mods.append(mod)
+    # 3. Steam Workshop — only for Steam instances
+    if instance.instance_type in ("steam", "steam_depot"):
+        for workshop in get_workshop_paths():
+            for folder in sorted(os.listdir(workshop)):
+                full = os.path.join(workshop, folder)
+                if not os.path.isdir(full):
+                    continue
+                about = os.path.join(full, "About", "About.xml")
+                if os.path.isfile(about):
+                    mod = _parse_about_xml(about, full, "steam")
+                    mod.steam_workshop_id = folder
+                    mods.append(mod)
 
     return mods
 
