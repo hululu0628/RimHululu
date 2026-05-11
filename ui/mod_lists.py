@@ -7,7 +7,7 @@ from PySide6.QtGui import QColor
 
 
 class _ModListWidget(QListWidget):
-    """List with cross-list drag-drop and optional internal reorder."""
+    """List with cross-list drag-drop and internal reorder."""
     mods_dropped = Signal(str, list)  # source_list_id, [package_ids]
 
     def __init__(self, list_id: str):
@@ -19,9 +19,6 @@ class _ModListWidget(QListWidget):
         self.setDefaultDropAction(Qt.MoveAction)
         self.setSelectionMode(QAbstractItemView.ExtendedSelection)
         self._mods: list = []
-
-        # Source icons
-        self._source_icon = {"steam": "🛠", "local": "📁", "gamedata": "🎮"}
 
     def set_mods(self, mods):
         super().clear()
@@ -39,6 +36,16 @@ class _ModListWidget(QListWidget):
     def get_mods(self):
         return list(self._mods)
 
+    def sync_mods_from_items(self):
+        """Re-sync _mods order from widget item order (after internal reorder)."""
+        pids = []
+        for i in range(self.count()):
+            pid = self.item(i).data(Qt.UserRole)
+            if pid:
+                pids.append(pid.lower())
+        self._mods.sort(key=lambda m: pids.index(m.package_id.lower())
+                         if m.package_id.lower() in pids else 9999)
+
     def remove_mod_by_pid(self, pid: str):
         lower = pid.lower()
         for i, m in enumerate(self._mods):
@@ -46,6 +53,10 @@ class _ModListWidget(QListWidget):
                 del self._mods[i]
                 self.takeItem(i)
                 return m
+        for i in range(self.count()):
+            if self.item(i).data(Qt.UserRole).lower() == lower:
+                self.takeItem(i)
+                break
         return None
 
     def add_mod(self, mod):
@@ -60,29 +71,24 @@ class _ModListWidget(QListWidget):
         self.addItem(item)
 
     def mimeData(self, items):
-        pids = []
-        for it in items:
-            pid = it.data(Qt.UserRole)
-            if pid and any(m.package_id.lower() == pid.lower() for m in self._mods):
-                pids.append(pid)
-        if not pids:
-            return None
-        data = QMimeData()
-        data.setData("application/x-rimhululu-mod",
-                     QByteArray((",".join(pids) + "|" + self._list_id).encode()))
+        """Include BOTH Qt's default format (for internal reorder) AND
+        our custom format (for cross-list drag)."""
+        data = super().mimeData(items) or QMimeData()
+        pids = [it.data(Qt.UserRole) for it in items
+                if it.data(Qt.UserRole)]
+        if pids:
+            data.setData("application/x-rimhululu-mod",
+                         QByteArray((",".join(pids) + "|" + self._list_id).encode()))
         return data
 
     def dropMimeData(self, data, action, row, column, parent):
-        if not data.hasFormat("application/x-rimhululu-mod"):
-            # Internal reorder: accept default behavior
-            return super().dropMimeData(data, action, row, column, parent)
-        return True  # Accept; actual transfer handled by controller
-
-    def dragMoveEvent(self, event):
-        if event.mimeData().hasFormat("application/x-rimhululu-mod"):
-            event.acceptProposedAction()
-        else:
-            super().dragMoveEvent(event)
+        if data.hasFormat("application/x-rimhululu-mod"):
+            raw = bytes(data.data("application/x-rimhululu-mod")).decode()
+            source = raw.split("|")[1] if "|" in raw else ""
+            if source != self._list_id:
+                return True  # Cross-list: accept, handled in dropEvent
+        # Internal reorder or unknown: let Qt handle with its default format
+        return super().dropMimeData(data, action, row, column, parent)
 
     def dropEvent(self, event):
         if event.mimeData().hasFormat("application/x-rimhululu-mod"):
@@ -92,10 +98,12 @@ class _ModListWidget(QListWidget):
             pids = parts[0].split(",")
             source_list = parts[1] if len(parts) > 1 else ""
             if source_list != self._list_id:
+                event.acceptProposedAction()
                 self.mods_dropped.emit(source_list, pids)
-            event.acceptProposedAction()
-        else:
-            super().dropEvent(event)
+                return
+        # Internal reorder: let Qt handle, then re-sync
+        super().dropEvent(event)
+        self.sync_mods_from_items()
 
     def clear(self):
         self._mods = []
@@ -103,8 +111,7 @@ class _ModListWidget(QListWidget):
 
 
 class EnabledList(QWidget):
-    """Currently enabled mods. Supports internal reorder + drag-out to disable."""
-    mod_moved = Signal()
+    """Currently enabled mods. Internal reorder + drag-out to disable."""
     mod_selected = Signal(object)
 
     def __init__(self):
@@ -126,6 +133,7 @@ class EnabledList(QWidget):
         self.header.setText(f"已启用 ({len(mods)})")
 
     def get_mods(self):
+        self.list_widget.sync_mods_from_items()
         return self.list_widget.get_mods()
 
     def clear(self):
@@ -148,7 +156,6 @@ class EnabledList(QWidget):
 
 class DisabledList(QWidget):
     """Currently disabled mods. Drag-out to enable."""
-    mod_moved = Signal()
     mod_selected = Signal(object)
 
     def __init__(self):
