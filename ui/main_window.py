@@ -41,9 +41,22 @@ class MainWindow(QMainWindow):
         self.placeholder.setAlignment(Qt.AlignCenter)
         self.placeholder.setStyleSheet("color: #888; font-size: 16px;")
 
+        # Toolbar actions for mod view
+        self.toolbar = QHBoxLayout()
+        self.save_btn = QPushButton("保存 Mod 列表")
+        self.save_btn.clicked.connect(self._on_save_mods)
+        self.save_btn.setVisible(False)
+        self.launch_btn = QPushButton("启动游戏")
+        self.launch_btn.clicked.connect(self._on_launch)
+        self.launch_btn.setVisible(False)
+        self.toolbar.addStretch()
+        self.toolbar.addWidget(self.save_btn)
+        self.toolbar.addWidget(self.launch_btn)
+
         self.mod_list_view = ModListView()
         self.mod_list_view.setVisible(False)
 
+        right_layout.addLayout(self.toolbar)
         right_layout.addWidget(self.placeholder)
         right_layout.addWidget(self.mod_list_view)
 
@@ -77,8 +90,42 @@ class MainWindow(QMainWindow):
             return
         self.placeholder.setVisible(False)
         self.mod_list_view.setVisible(True)
+        self.save_btn.setVisible(True)
+        self.launch_btn.setVisible(True)
         self.mod_list_view.load_instance(inst)
         self.status_bar.showMessage(f"当前实例: {inst.name} [{inst.detected_version}]")
+
+    def _on_save_mods(self):
+        if not self._current_instance_id:
+            return
+        inst = self._instances.get(self._current_instance_id)
+        if not inst:
+            return
+        from src.services.config_service import write_mods_config
+        active = self.mod_list_view.get_active_order()
+        write_mods_config(inst, active)
+        self.status_bar.showMessage(f"Mod 列表已保存 ({len(active)} 个已启用)")
+
+    def _on_launch(self):
+        if not self._current_instance_id:
+            return
+        inst = self._instances.get(self._current_instance_id)
+        if not inst:
+            return
+
+        # Save first
+        from src.services.config_service import write_mods_config, ensure_save_data_dirs
+        active = self.mod_list_view.get_active_order()
+        write_mods_config(inst, active)
+        ensure_save_data_dirs(inst)
+
+        from src.services.launch_service import launch_game
+        try:
+            launch_game(inst)
+            self.status_bar.showMessage(f"已启动: {inst.name}")
+        except FileNotFoundError as e:
+            from PySide6.QtWidgets import QMessageBox
+            QMessageBox.critical(self, "启动失败", str(e))
 
     def _on_add_instance(self):
         from ui.instance_edit_dialog import InstanceEditDialog
@@ -106,3 +153,5 @@ class MainWindow(QMainWindow):
     def _show_placeholder(self):
         self.placeholder.setVisible(True)
         self.mod_list_view.setVisible(False)
+        self.save_btn.setVisible(False)
+        self.launch_btn.setVisible(False)

@@ -3,30 +3,42 @@
 ## 2026-05-11 Session
 
 ### Phase 0: 项目脚手架 ✓
-- 创建目录结构: src/models/, src/services/, src/data/, ui/, tests/, resources/, scripts/
-- 创建 requirements.txt (PySide6, pytest, pyinstaller)
-- 创建 .gitignore
-- 创建所有 __init__.py
-- 创建 src/main.py 最小 PySide6 窗口
-- 验证: `python src/main.py` 显示空窗口 — OK
-- pip install PySide6 — 成功
+- 创建目录结构 + requirements.txt + .gitignore
+- src/main.py 最小 PySide6 窗口
+- 验证: 窗口显示正常
 
 ### Phase 1: 数据模型 + 持久化 ✓
-- 创建 src/models/instance.py — GameInstance dataclass
-- 创建 src/models/mod.py — ModInfo dataclass
-- 创建 src/models/config.py — ModListConfig + AppSettings dataclass
-- 创建 src/data/config_store.py — JSON 读写全功能
-- 验证: Python 脚本测试 round-trip — OK
+- GameInstance / ModInfo / ModListConfig / AppSettings dataclass
+- config_store.py JSON 读写
+- 验证: round-trip 正常
 
 ### Phase 2: 实例管理 ✓
-- 创建 src/services/instance_service.py — CRUD + 版本检测 + save_data_path 解析
-- 创建 src/services/steam_service.py — 注册表读取 + 常见路径回退 + Workshop 路径
-- 创建 ui/main_window.py — QSplitter 左右分栏 + 状态栏 + 实例刷新
-- 创建 ui/instance_list.py — QListWidget + 选中/添加/删除信号
-- 创建 ui/instance_edit_dialog.py — 表单对话框 + 路径浏览 + Steam 自动检测
-- 创建 ui/mod_list_view.py — ModTableView 骨架 (QAbstractTableModel + Checkbox + 拖拽声明)
-- 更新 src/main.py — 项目根目录加入 sys.path, 使用 ui.MainWindow
-- 验证: `python src/main.py` 启动正常 — OK
+- instance_service: CRUD + 版本检测 (Version.txt)
+- steam_service: 注册表读取 + Workshop 路径检测
+- UI: 左侧实例列表 + 添加/编辑对话框
+- 验证: 窗口启动正常, 实例管理流程可用
 
-### 当前状态
-- 进入 Phase 3: Mod 扫描 + 展示 + 手动排序
+### Phase 3: Mod 扫描 + 展示 + 手动排序 ✓
+- mod_scanner: 三源扫描 + About.xml 解析 + 版本过滤
+- mod_cache: JSON 缓存 + 目录指纹失效
+- mod_list_view: QTableView + Checkbox + 拖拽行排序 (moveRow)
+- 验证: 扫描引擎单元测试通过, UI 启动正常
+
+### Phase 4: 配置读写 + 启动 ✓
+- config_service: ModsConfig.xml 读写 + 自动备份
+- launch_service: subprocess (local) / steam://run (Steam)
+- main_window: 保存/启动按钮 + 错误提示
+- 验证: XML round-trip 正确, UI 启动正常
+
+### Phase 5: UI 打磨 ✓
+- ui/theme.py: DESIGN.md 颜色令牌 → Qt stylesheet (light/dark)
+- mod_list_view: 右键菜单 (启用/禁用, 打开文件夹, Steam Workshop)
+- main.py: 应用 light theme
+- 验证: 主题样式应用正确, 右键菜单功能可用
+
+### Phase 6: 测试 + 发布 ✓
+- 7 个单元测试全部通过
+- README.md (中文)
+- scripts/build.py PyInstaller 打包脚本
+
+### 全部 7 个 Phase 完成
