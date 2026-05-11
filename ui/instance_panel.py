@@ -11,6 +11,7 @@ class InstancePanel(QWidget):
     add_clicked = Signal()
     delete_clicked = Signal()
     launch_clicked = Signal()
+    save_clicked = Signal()
     import_clicked = Signal()
     export_clicked = Signal()
 
@@ -61,6 +62,10 @@ class InstancePanel(QWidget):
         row2.addWidget(self.import_btn)
         row2.addWidget(self.export_btn)
         btn_grid.addLayout(row2)
+
+        self.save_btn = QPushButton("💾 保存")
+        self.save_btn.clicked.connect(self.save_clicked)
+        btn_grid.addWidget(self.save_btn)
 
         self.launch_btn = QPushButton("▶ 启动游戏")
         self.launch_btn.setObjectName("primaryBtn")

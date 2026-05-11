@@ -4,8 +4,10 @@ import os
 from PySide6.QtWidgets import (
     QMainWindow, QSplitter, QWidget, QVBoxLayout, QHBoxLayout,
     QPushButton, QLabel, QStatusBar, QFileDialog, QMessageBox,
+    QListWidgetItem,
 )
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QColor
 
 from ui.instance_panel import InstancePanel
 from ui.mod_lists import EnabledList, DisabledList
@@ -35,6 +37,7 @@ class MainWindow(QMainWindow):
         self.instance_panel.add_clicked.connect(self._on_add_instance)
         self.instance_panel.delete_clicked.connect(self._on_delete_instance)
         self.instance_panel.launch_clicked.connect(self._on_launch)
+        self.instance_panel.save_clicked.connect(self._on_save)
         self.instance_panel.import_clicked.connect(self._on_import_mods)
         self.instance_panel.export_clicked.connect(self._on_export_mods)
         left_layout.addWidget(self.instance_panel)
@@ -47,13 +50,13 @@ class MainWindow(QMainWindow):
 
         self.enabled_list = EnabledList()
         self.enabled_list.list_widget.mods_dropped.connect(
-            lambda src, pids: self._handle_drop("enabled", src, pids))
+            lambda src, pids, row: self._handle_drop("enabled", src, pids, row))
         self.enabled_list.mod_selected.connect(self._on_mod_selected)
         self.right_splitter.addWidget(self.enabled_list)
 
         self.disabled_list = DisabledList()
         self.disabled_list.list_widget.mods_dropped.connect(
-            lambda src, pids: self._handle_drop("disabled", src, pids))
+            lambda src, pids, row: self._handle_drop("disabled", src, pids, row))
         self.disabled_list.mod_selected.connect(self._on_mod_selected)
         self.right_splitter.addWidget(self.disabled_list)
 
@@ -158,8 +161,8 @@ class MainWindow(QMainWindow):
     def _on_enabled_changed(self):
         self.status_bar.showMessage("Mod 列表已修改 — 点击保存以写入配置")
 
-    def _handle_drop(self, target: str, source: str, pids: list):
-        """Move mods between enabled/disabled lists based on drag-drop target."""
+    def _handle_drop(self, target: str, source: str, pids: list, row: int):
+        """Move mods between enabled/disabled lists, inserting at drop position."""
         if target == source:
             return
         if target == "enabled":
@@ -175,8 +178,15 @@ class MainWindow(QMainWindow):
             if mod:
                 moved.append(mod)
 
-        for mod in moved:
-            dst_list.add_mod(mod)
+        for i, mod in enumerate(moved):
+            dst_list._mods.insert(min(row + i, len(dst_list._mods)), mod)
+            item = QListWidgetItem(mod.name)
+            item.setData(Qt.UserRole, mod.package_id)
+            if mod.is_dlc:
+                item.setForeground(QColor("#ffc533"))
+            elif mod.source == "gamedata":
+                item.setForeground(QColor("#6a6b6c"))
+            dst_list.insertItem(min(row + i, dst_list.count()), item)
 
         self.enabled_list.header.setText(
             f"已启用 ({len(self.enabled_list.get_mods())})")
@@ -195,6 +205,14 @@ class MainWindow(QMainWindow):
         self.detail_panel.clear()
 
     # === Save / Launch ===
+
+    def _on_save(self):
+        if not self._current_instance_id:
+            return
+        inst = self._instances.get(self._current_instance_id)
+        if not inst:
+            return
+        self._save_config(inst)
 
     def _on_launch(self):
         if not self._current_instance_id:

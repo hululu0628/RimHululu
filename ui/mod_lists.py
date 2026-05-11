@@ -8,7 +8,7 @@ from PySide6.QtGui import QColor
 
 class _ModListWidget(QListWidget):
     """List with cross-list drag-drop and internal reorder."""
-    mods_dropped = Signal(str, list)  # source_list_id, [package_ids]
+    mods_dropped = Signal(str, list, int)  # source_list_id, [pids], target_row
 
     def __init__(self, list_id: str):
         super().__init__()
@@ -99,7 +99,10 @@ class _ModListWidget(QListWidget):
             source_list = parts[1] if len(parts) > 1 else ""
             if source_list != self._list_id:
                 event.acceptProposedAction()
-                self.mods_dropped.emit(source_list, pids)
+                target_row = self.indexAt(event.position().toPoint()).row()
+                if target_row < 0:
+                    target_row = self.count()
+                self.mods_dropped.emit(source_list, pids, target_row)
                 return
         # Internal reorder: let Qt handle, then re-sync
         super().dropEvent(event)
