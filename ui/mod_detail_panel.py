@@ -108,7 +108,7 @@ class ModDetailPanel(QWidget):
         dep_header.addWidget(dep_label)
         dep_header.addStretch()
         self.expand_btn = QPushButton("展开")
-        self.expand_btn.setFixedWidth(48)
+        self.expand_btn.setFixedWidth(80)
         self.expand_btn.clicked.connect(self._on_toggle_expand)
         dep_header.addWidget(self.expand_btn)
         dep_layout.addLayout(dep_header)
