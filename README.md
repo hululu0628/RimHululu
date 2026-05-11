@@ -1,14 +1,12 @@
 # RimHululu
 
-RimHululu is a RimWorld launcher (similar to MultiMC for Minecraft) supporting multiple game version instances, isolated save data, and manual mod management.
+RimHululu is a RimWorld launcher supporting multiple game version instances, isolated save data, and manual mod management.
 
 ## Features
 
 - **Multi-version management**: create and manage multiple RimWorld installations (local DRM-free + Steam)
 - **Save data isolation**: each instance gets its own save/config directory via `-savedatafolder`
 - **Mod management**: enable/disable mods, manual drag-drop reorder, context menu actions
-- **Three-source mod scanning**: Core/DLC (Data/), local mods (Mods/), Steam Workshop
-- **Apple-inspired UI**: clean dark/light theme with Action Blue accents
 
 ## Requirements
 
@@ -43,7 +41,3 @@ pytest tests/
 ```bash
 python scripts/build.py
 ```
-
-## License
-
-MIT
