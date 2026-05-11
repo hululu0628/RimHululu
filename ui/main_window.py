@@ -177,26 +177,23 @@ class MainWindow(QMainWindow):
             return
 
         path, _ = QFileDialog.getSaveFileName(
-            self, "导出 Mod 列表", f"{inst.name}_mods.json",
-            "JSON 文件 (*.json)")
+            self, "导出 Mod 列表", f"{inst.name}_ModsConfig.xml",
+            "XML 文件 (*.xml)")
         if not path:
             return
 
-        import json
-        from datetime import datetime
-        mods = self.mod_list_view.all_mods()
+        import xml.etree.ElementTree as ET
         active = self.mod_list_view.get_active_order()
-        active_lower = {p.lower() for p in active}
-
-        data = {
-            "exported_at": datetime.now().isoformat(),
-            "mods": [
-                {"package_id": m.package_id.lower(), "name": m.name}
-                for m in mods if m.package_id.lower() in active_lower
-            ],
-        }
-        with open(path, "w", encoding="utf-8") as f:
-            json.dump(data, f, ensure_ascii=False, indent=2)
+        root = ET.Element("ModsConfigData")
+        ver = ET.SubElement(root, "version")
+        ver.text = inst.detected_version
+        am = ET.SubElement(root, "activeMods")
+        for pid in active:
+            li = ET.SubElement(am, "li")
+            li.text = pid.lower()
+        tree = ET.ElementTree(root)
+        ET.indent(tree, space="  ")
+        tree.write(path, encoding="utf-8", xml_declaration=True)
         self.status_bar.showMessage(f"已导出到 {path}")
 
     def _on_import_mods(self):
@@ -204,39 +201,38 @@ class MainWindow(QMainWindow):
             return
 
         path, _ = QFileDialog.getOpenFileName(
-            self, "导入 Mod 列表", "", "JSON 文件 (*.json)")
+            self, "导入 Mod 列表", "", "XML 文件 (*.xml)")
         if not path:
             return
 
-        import json
+        import xml.etree.ElementTree as ET
         try:
-            with open(path, "r", encoding="utf-8") as f:
-                data = json.load(f)
+            tree = ET.parse(path)
+            root = tree.getroot()
+            active = [li.text.strip() for li in root.findall(
+                ".//activeMods/li") if li.text]
         except Exception as e:
             QMessageBox.warning(self, "导入失败", f"无法读取文件:\n{e}")
             return
 
-        mods_list = data.get("mods", [])
-        if not mods_list:
-            QMessageBox.warning(self, "导入失败", "文件中没有 Mod 列表。")
+        if not active:
+            QMessageBox.warning(self, "导入失败", "文件中没有 activeMods 列表。")
             return
 
-        # Build lookup: package_id → ModInfo
         all_mods = self.mod_list_view.all_mods()
         lookup = {m.package_id.lower(): m for m in all_mods}
 
         enabled = set()
         order = []
         skipped = []
-        for entry in mods_list:
-            pid = entry["package_id"].lower()
-            if pid in lookup:
-                enabled.add(pid)
-                order.append(pid)
+        for pid in active:
+            pid_lower = pid.lower()
+            if pid_lower in lookup:
+                enabled.add(pid_lower)
+                order.append(pid_lower)
             else:
                 skipped.append(pid)
 
-        # Sort existing mods to match imported order, new mods at end
         order_map = {p: i for i, p in enumerate(order)}
         all_mods.sort(key=lambda m: order_map.get(
             m.package_id.lower(), 9999))
