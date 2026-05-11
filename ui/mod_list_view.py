@@ -16,7 +16,7 @@ from src.models.mod import ModInfo
 
 class ScanWorker(QThread):
     """Background thread for mod scanning."""
-    finished_scan = Signal(list)
+    finished_scan = Signal(object)
 
     def __init__(self, instance: GameInstance):
         super().__init__()

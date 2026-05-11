@@ -24,8 +24,8 @@ class _ModListWidget(QListWidget):
         self._source_icon = {"steam": "🛠", "local": "📁", "gamedata": "🎮"}
 
     def set_mods(self, mods):
+        super().clear()
         self._mods = list(mods)
-        self.clear()
         for m in self._mods:
             item = QListWidgetItem(m.name)
             item.setData(Qt.UserRole, m.package_id)
