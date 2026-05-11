@@ -64,6 +64,7 @@ class InstancePanel(QWidget):
         btn_grid.addLayout(row2)
 
         self.save_btn = QPushButton("💾 保存")
+        self.save_btn.setObjectName("primaryBtn")
         self.save_btn.clicked.connect(self.save_clicked)
         btn_grid.addWidget(self.save_btn)
 

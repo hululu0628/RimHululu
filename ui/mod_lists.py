@@ -1,9 +1,42 @@
 """Dual mod list widgets — enabled (left) and disabled (right) with drag-drop."""
 from PySide6.QtWidgets import (
-    QWidget, QVBoxLayout, QListWidget, QListWidgetItem, QLabel, QAbstractItemView,
+    QWidget, QVBoxLayout, QListWidget, QListWidgetItem, QLabel,
+    QAbstractItemView, QStyledItemDelegate, QStyle,
 )
 from PySide6.QtCore import Qt, Signal, QMimeData, QByteArray, QSize
-from PySide6.QtGui import QColor
+from PySide6.QtGui import QColor, QPainter, QPen
+
+SOURCE_ROLE = Qt.UserRole + 1  # stores "steam" | "local" | "gamedata"
+SOURCE_BARS = {"steam": "#ffffff", "local": "#57c1ff", "gamedata": "#ffc533"}
+
+
+class SourceBarDelegate(QStyledItemDelegate):
+    """Draws a 3px colored bar on the left of each item based on mod source."""
+
+    def paint(self, painter, option, index):
+        painter.save()
+
+        # Draw selection background
+        if option.state & QStyle.State_Selected:
+            painter.fillRect(option.rect, option.palette.highlight())
+
+        # Draw 3px source color bar
+        source = index.data(SOURCE_ROLE)
+        bar_color = QColor(SOURCE_BARS.get(source, "#434345"))
+        bar_rect = option.rect.adjusted(0, 2, 0, -2)
+        bar_rect.setWidth(3)
+        painter.fillRect(bar_rect, bar_color)
+
+        # Draw text
+        text = index.data(Qt.DisplayRole) or ""
+        text_rect = option.rect.adjusted(10, 0, -4, 0)
+        painter.setPen(QColor("#cdcdcd") if not (option.state & QStyle.State_Selected)
+                       else QColor("#ffffff"))
+        painter.drawText(text_rect, Qt.AlignVCenter | Qt.AlignLeft, text)
+        painter.restore()
+
+    def sizeHint(self, option, index):
+        return QSize(0, 28)
 
 
 class _ModListWidget(QListWidget):
@@ -20,6 +53,7 @@ class _ModListWidget(QListWidget):
         self.setSelectionMode(QAbstractItemView.ExtendedSelection)
         self.setWordWrap(True)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.setItemDelegate(SourceBarDelegate())
         self._mods: list = []
 
     def set_mods(self, mods):
@@ -28,12 +62,9 @@ class _ModListWidget(QListWidget):
         for m in self._mods:
             item = QListWidgetItem(m.name)
             item.setData(Qt.UserRole, m.package_id)
+            item.setData(SOURCE_ROLE, m.source)
             item.setToolTip(f"{m.package_id}\n{m.source_path}")
             item.setSizeHint(QSize(0, 28))
-            if m.is_dlc:
-                item.setForeground(QColor("#ffc533"))
-            elif m.source == "gamedata":
-                item.setForeground(QColor("#6a6b6c"))
             self.addItem(item)
 
     def get_mods(self):
@@ -66,12 +97,9 @@ class _ModListWidget(QListWidget):
         self._mods.append(mod)
         item = QListWidgetItem(mod.name)
         item.setData(Qt.UserRole, mod.package_id)
+        item.setData(SOURCE_ROLE, mod.source)
         item.setToolTip(f"{mod.package_id}\n{mod.source_path}")
         item.setSizeHint(QSize(0, 28))
-        if mod.is_dlc:
-            item.setForeground(QColor("#ffc533"))
-        elif mod.source == "gamedata":
-            item.setForeground(QColor("#6a6b6c"))
         self.addItem(item)
 
     def mimeData(self, items):

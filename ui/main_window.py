@@ -7,7 +7,6 @@ from PySide6.QtWidgets import (
     QListWidgetItem,
 )
 from PySide6.QtCore import Qt, QSize
-from PySide6.QtGui import QColor
 
 from ui.instance_panel import InstancePanel
 from ui.mod_lists import EnabledList, DisabledList
@@ -184,11 +183,9 @@ class MainWindow(QMainWindow):
             dst_list._mods.insert(min(row + i, len(dst_list._mods)), mod)
             item = QListWidgetItem(mod.name)
             item.setData(Qt.UserRole, mod.package_id)
+            from ui.mod_lists import SOURCE_ROLE
+            item.setData(SOURCE_ROLE, mod.source)
             item.setSizeHint(QSize(0, 28))
-            if mod.is_dlc:
-                item.setForeground(QColor("#ffc533"))
-            elif mod.source == "gamedata":
-                item.setForeground(QColor("#6a6b6c"))
             dst_list.insertItem(min(row + i, dst_list.count()), item)
 
         self.enabled_list.header.setText(

@@ -5,6 +5,7 @@ import webbrowser
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QTabWidget, QLabel,
     QPushButton, QHBoxLayout, QTreeWidget, QTreeWidgetItem,
+    QFormLayout, QFrame,
 )
 from PySide6.QtCore import Qt, Signal
 
@@ -42,15 +43,41 @@ class ModDetailPanel(QWidget):
         self.info_tab = QWidget()
         info_layout = QVBoxLayout(self.info_tab)
         info_layout.setContentsMargins(12, 12, 12, 12)
-        info_layout.setSpacing(6)
+        info_layout.setSpacing(8)
 
-        self.info_content = QLabel("未选中 Mod")
-        self.info_content.setStyleSheet(
-            "font-size: 13px; color: #9c9c9d; background: transparent;")
-        self.info_content.setWordWrap(True)
-        self.info_content.setAlignment(Qt.AlignTop)
-        info_layout.addWidget(self.info_content)
-        info_layout.addStretch()
+        self.form_layout = QFormLayout()
+        self.form_layout.setSpacing(6)
+        self.form_layout.setLabelAlignment(Qt.AlignRight | Qt.AlignTop)
+
+        self.lbl_name = QLabel("—")
+        self.lbl_pid = QLabel("—")
+        self.lbl_author = QLabel("—")
+        self.lbl_version = QLabel("—")
+        self.lbl_source = QLabel("—")
+        self.lbl_path = QLabel("—")
+        self.lbl_path.setWordWrap(True)
+
+        ls = "font-size: 13px; color: #cdcdcd; background: transparent;"
+        self.lbl_name.setStyleSheet(ls)
+        self.lbl_pid.setStyleSheet("font-size: 11px; color: #9c9c9d; background: transparent;")
+        self.lbl_author.setStyleSheet(ls)
+        self.lbl_version.setStyleSheet(ls)
+        self.lbl_source.setStyleSheet(ls)
+        self.lbl_path.setStyleSheet("font-size: 11px; background: transparent;")
+
+        self.form_layout.addRow("名称", self.lbl_name)
+        self.form_layout.addRow("ID", self.lbl_pid)
+        self.form_layout.addRow("作者", self.lbl_author)
+        self.form_layout.addRow("版本", self.lbl_version)
+        self.form_layout.addRow("来源", self.lbl_source)
+        self.form_layout.addRow("路径", self.lbl_path)
+
+        info_layout.addLayout(self.form_layout)
+
+        sep = QFrame()
+        sep.setFrameShape(QFrame.HLine)
+        sep.setStyleSheet("background-color: #242728; max-height: 1px;")
+        info_layout.addWidget(sep)
 
         btn_layout = QHBoxLayout()
         btn_layout.setSpacing(6)
@@ -64,6 +91,7 @@ class ModDetailPanel(QWidget):
         btn_layout.addWidget(self.steam_btn)
         btn_layout.addStretch()
         info_layout.addLayout(btn_layout)
+        info_layout.addStretch()
 
         self.tabs.addTab(self.info_tab, "详情")
 
@@ -72,6 +100,18 @@ class ModDetailPanel(QWidget):
         dep_layout = QVBoxLayout(self.dep_tab)
         dep_layout.setContentsMargins(8, 8, 8, 8)
         dep_layout.setSpacing(4)
+
+        dep_header = QHBoxLayout()
+        dep_header.setContentsMargins(0, 0, 0, 4)
+        dep_label = QLabel("依赖关系")
+        dep_label.setStyleSheet("font-size: 12px; color: #9c9c9d; background: transparent;")
+        dep_header.addWidget(dep_label)
+        dep_header.addStretch()
+        self.expand_btn = QPushButton("展开全部")
+        self.expand_btn.setFixedWidth(70)
+        self.expand_btn.clicked.connect(self._on_toggle_expand)
+        dep_header.addWidget(self.expand_btn)
+        dep_layout.addLayout(dep_header)
 
         self.dep_tree = QTreeWidget()
         self.dep_tree.setHeaderHidden(True)
@@ -110,30 +150,17 @@ class ModDetailPanel(QWidget):
         self._current_mod = mod
         source_icon = {"steam": "🛠 Steam", "local": "📁 本地",
                        "gamedata": "🎮 Core/DLC"}
-        src = source_icon.get(mod.source, mod.source)
-        deps = ", ".join(mod.dependencies) if mod.dependencies else "(无)"
-        la = ", ".join(mod.load_after) if mod.load_after else "(无)"
-        lb = ", ".join(mod.load_before) if mod.load_before else "(无)"
 
-        text = (
-            f"名称: {mod.name}\n"
-            f"ID: {mod.package_id}\n"
-            f"作者: {mod.author or '未知'}\n"
-            f"版本: {mod.mod_version or '—'}\n"
-            f"来源: {src}\n"
-            f"路径: {mod.source_path}\n\n"
-            f"依赖: {deps}\n"
-            f"Load After: {la}\n"
-            f"Load Before: {lb}\n"
-        )
-        if mod.incompatible_with:
-            text += f"\n不兼容: {', '.join(mod.incompatible_with)}"
+        self.lbl_name.setText(mod.name)
+        self.lbl_pid.setText(mod.package_id)
+        self.lbl_author.setText(mod.author or "未知")
+        self.lbl_version.setText(mod.mod_version or "—")
+        self.lbl_source.setText(source_icon.get(mod.source, mod.source))
+        self.lbl_path.setText(mod.source_path)
 
-        self.info_content.setText(text)
         self.open_folder_btn.setVisible(True)
         self.steam_btn.setVisible(bool(mod.steam_workshop_id))
 
-        # Build dependency tree
         self._build_dep_tree(mod)
 
     def _build_dep_tree(self, mod):
@@ -203,9 +230,23 @@ class ModDetailPanel(QWidget):
         if pid:
             self.jump_to_mod.emit(pid)
 
+    def _on_toggle_expand(self):
+        all_expanded = all(
+            self.dep_tree.topLevelItem(i).isExpanded()
+            for i in range(self.dep_tree.topLevelItemCount())
+        )
+        for i in range(self.dep_tree.topLevelItemCount()):
+            self.dep_tree.topLevelItem(i).setExpanded(not all_expanded)
+        self.expand_btn.setText("折叠全部" if not all_expanded else "展开全部")
+
     def clear(self):
         self._current_mod = None
-        self.info_content.setText("未选中 Mod")
+        self.lbl_name.setText("—")
+        self.lbl_pid.setText("—")
+        self.lbl_author.setText("—")
+        self.lbl_version.setText("—")
+        self.lbl_source.setText("—")
+        self.lbl_path.setText("—")
         self.open_folder_btn.setVisible(False)
         self.steam_btn.setVisible(False)
         self.dep_tree.clear()
