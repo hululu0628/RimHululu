@@ -2,6 +2,7 @@
 from PySide6.QtWidgets import (
     QMainWindow, QSplitter, QWidget, QVBoxLayout,
     QHBoxLayout, QPushButton, QLabel, QStackedWidget, QStatusBar,
+    QFileDialog, QMessageBox,
 )
 from PySide6.QtCore import Qt
 
@@ -43,12 +44,20 @@ class MainWindow(QMainWindow):
 
         # Toolbar actions for mod view
         self.toolbar = QHBoxLayout()
+        self.import_btn = QPushButton("导入")
+        self.import_btn.clicked.connect(self._on_import_mods)
+        self.import_btn.setVisible(False)
+        self.export_btn = QPushButton("导出")
+        self.export_btn.clicked.connect(self._on_export_mods)
+        self.export_btn.setVisible(False)
         self.save_btn = QPushButton("保存 Mod 列表")
         self.save_btn.clicked.connect(self._on_save_mods)
         self.save_btn.setVisible(False)
         self.launch_btn = QPushButton("启动游戏")
         self.launch_btn.clicked.connect(self._on_launch)
         self.launch_btn.setVisible(False)
+        self.toolbar.addWidget(self.import_btn)
+        self.toolbar.addWidget(self.export_btn)
         self.toolbar.addStretch()
         self.toolbar.addWidget(self.save_btn)
         self.toolbar.addWidget(self.launch_btn)
@@ -90,6 +99,8 @@ class MainWindow(QMainWindow):
             return
         self.placeholder.setVisible(False)
         self.mod_list_view.setVisible(True)
+        self.import_btn.setVisible(True)
+        self.export_btn.setVisible(True)
         self.save_btn.setVisible(True)
         self.launch_btn.setVisible(True)
         self.mod_list_view.load_instance(inst)
@@ -153,5 +164,85 @@ class MainWindow(QMainWindow):
     def _show_placeholder(self):
         self.placeholder.setVisible(True)
         self.mod_list_view.setVisible(False)
+        self.import_btn.setVisible(False)
+        self.export_btn.setVisible(False)
         self.save_btn.setVisible(False)
         self.launch_btn.setVisible(False)
+
+    def _on_export_mods(self):
+        if not self._current_instance_id:
+            return
+        inst = self._instances.get(self._current_instance_id)
+        if not inst:
+            return
+
+        path, _ = QFileDialog.getSaveFileName(
+            self, "导出 Mod 列表", f"{inst.name}_mods.json",
+            "JSON 文件 (*.json)")
+        if not path:
+            return
+
+        import json
+        from datetime import datetime
+        mods = self.mod_list_view.all_mods()
+        active = self.mod_list_view.get_active_order()
+        active_lower = {p.lower() for p in active}
+
+        data = {
+            "exported_at": datetime.now().isoformat(),
+            "mods": [
+                {"package_id": m.package_id.lower(), "name": m.name}
+                for m in mods if m.package_id.lower() in active_lower
+            ],
+        }
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=2)
+        self.status_bar.showMessage(f"已导出到 {path}")
+
+    def _on_import_mods(self):
+        if not self._current_instance_id:
+            return
+
+        path, _ = QFileDialog.getOpenFileName(
+            self, "导入 Mod 列表", "", "JSON 文件 (*.json)")
+        if not path:
+            return
+
+        import json
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+        except Exception as e:
+            QMessageBox.warning(self, "导入失败", f"无法读取文件:\n{e}")
+            return
+
+        mods_list = data.get("mods", [])
+        if not mods_list:
+            QMessageBox.warning(self, "导入失败", "文件中没有 Mod 列表。")
+            return
+
+        # Build lookup: package_id → ModInfo
+        all_mods = self.mod_list_view.all_mods()
+        lookup = {m.package_id.lower(): m for m in all_mods}
+
+        enabled = set()
+        order = []
+        skipped = []
+        for entry in mods_list:
+            pid = entry["package_id"].lower()
+            if pid in lookup:
+                enabled.add(pid)
+                order.append(pid)
+            else:
+                skipped.append(pid)
+
+        # Sort existing mods to match imported order, new mods at end
+        order_map = {p: i for i, p in enumerate(order)}
+        all_mods.sort(key=lambda m: order_map.get(
+            m.package_id.lower(), 9999))
+        self.mod_list_view._model.set_data(all_mods, enabled)
+
+        msg = f"已导入 {len(enabled)} 个 Mod"
+        if skipped:
+            msg += f"，{len(skipped)} 个未找到"
+        self.status_bar.showMessage(msg)

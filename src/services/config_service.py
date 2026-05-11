@@ -90,7 +90,7 @@ def write_mods_config(instance: GameInstance, active_mods: list[str],
     am_el = ET.SubElement(root, "activeMods")
     for pid in active_mods:
         li = ET.SubElement(am_el, "li")
-        li.text = pid
+        li.text = pid.lower()
 
     if known_expansions:
         ke_el = ET.SubElement(root, "knownExpansions")
