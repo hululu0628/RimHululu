@@ -149,6 +149,7 @@ class MainWindow(QMainWindow):
 
         self.enabled_list.set_mods(enabled)
         self.disabled_list.set_mods(disabled)
+        self.detail_panel.set_all_mods(mods)
         self.detail_panel.clear()
 
         gd = sum(1 for m in mods if m.source == "gamedata")
