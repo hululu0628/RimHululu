@@ -75,10 +75,10 @@ class ModTableModel(QAbstractTableModel):
         mod = self._mods[index.row()]
         col = index.column()
 
-        if col == 0 and role == Qt.CheckStateRole:
-            return Qt.Checked if mod.package_id.lower() in self._enabled else Qt.Unchecked
-
         if role == Qt.DisplayRole:
+            if col == 0:
+                pid = mod.package_id.lower()
+                return "☑" if pid in self._enabled else "☐"
             if col == 1:
                 return mod.package_id
             elif col == 2:
@@ -112,43 +112,28 @@ class ModTableModel(QAbstractTableModel):
     def flags(self, index):
         f = Qt.ItemIsSelectable | Qt.ItemIsEnabled
         if index.column() > 0:
-            f |= Qt.ItemIsDragEnabled     # drag only from non-checkbox columns
-        if index.column() == 0:
-            mod = self._mods[index.row()]
-            if not mod.is_dlc and mod.source != "gamedata":
-                f |= Qt.ItemIsUserCheckable  # checkbox only on column 0
+            f |= Qt.ItemIsDragEnabled
         return f
-
-    def setData(self, index, value, role=Qt.EditRole):
-        if index.column() == 0 and role == Qt.CheckStateRole:
-            mod = self._mods[index.row()]
-            if mod.is_dlc or mod.source == "gamedata":
-                return False
-            pid = mod.package_id.lower()
-            if value == Qt.Checked:
-                self._enabled.add(pid)
-            else:
-                self._enabled.discard(pid)
-            self.dataChanged.emit(index, index, [role])
-            return True
-        return False
 
     def supportedDropActions(self):
         return Qt.MoveAction
 
-    def moveRow(self, source_parent, source_row, dest_parent, dest_child):
-        """Handle drag-drop reorder of rows."""
-        if source_row < 0 or source_row >= len(self._mods):
+    def moveRows(self, source_parent, source_first, source_last,
+                 dest_parent, dest_child):
+        """Handle drag-drop reorder (called by Qt for InternalMove)."""
+        if source_first < 0 or source_last >= len(self._mods):
             return False
         if dest_child < 0 or dest_child > len(self._mods):
             return False
-        self.beginMoveRows(source_parent, source_row, source_row,
+
+        count = source_last - source_first + 1
+        self.beginMoveRows(source_parent, source_first, source_last,
                            dest_parent, dest_child)
-        mod = self._mods.pop(source_row)
-        # Adjust dest index if moving downward
-        if source_row < dest_child:
-            dest_child -= 1
-        self._mods.insert(dest_child, mod)
+        items = self._mods[source_first:source_last + 1]
+        del self._mods[source_first:source_last + 1]
+        adjusted = dest_child if dest_child <= source_first else dest_child - count
+        for item in reversed(items):
+            self._mods.insert(adjusted, item)
         self.endMoveRows()
         return True
 
@@ -196,7 +181,7 @@ class ModListView(QWidget):
         self._model = ModTableModel()
         self.table.setModel(self._model)
         self.table.selectionModel().selectionChanged.connect(self._on_selection_changed)
-        self._model.dataChanged.connect(lambda: self.mod_list_changed.emit())
+        self.table.clicked.connect(self._on_table_clicked)
 
         self._instance: GameInstance = None
         self._worker: ScanWorker = None
@@ -218,12 +203,10 @@ class ModListView(QWidget):
         gamedata_count = sum(1 for m in mods if m.source == "gamedata")
         steam_count = sum(1 for m in mods if m.source == "steam")
 
-        # Try to restore existing ModsConfig state
         from src.services.config_service import read_mods_config
         existing = read_mods_config(self._instance)
         if existing and existing.active_mods:
             enabled = set(pkg.lower() for pkg in existing.active_mods)
-            # Sort mods to match existing load order
             order_map = {pkg.lower(): i for i, pkg in enumerate(existing.active_mods)}
             mods.sort(key=lambda m: order_map.get(m.package_id.lower(), 9999))
         else:
@@ -234,6 +217,15 @@ class ModListView(QWidget):
             f"共 {count} 个 Mod | Core/DLC: {gamedata_count} | Steam: {steam_count} | "
             f"已启用: {len(enabled)}"
         )
+
+    def _on_table_clicked(self, index):
+        """Handle checkbox toggles via direct click (not Qt model setData)."""
+        if index.column() != 0:
+            return
+        mod = self._model._mods[index.row()]
+        if mod.is_dlc or mod.source == "gamedata":
+            return
+        self._toggle_mod(index.row())
 
     def _on_selection_changed(self):
         idx = self.table.currentIndex()
@@ -270,7 +262,6 @@ class ModListView(QWidget):
         mod = self._model._mods[row]
         menu = QMenu(self)
 
-        # Toggle enable/disable
         is_enabled = mod.package_id.lower() in self._model._enabled
         if not mod.is_dlc and mod.source != "gamedata":
             toggle_text = "禁用" if is_enabled else "启用"
@@ -278,12 +269,10 @@ class ModListView(QWidget):
             toggle_action.triggered.connect(
                 lambda r=row: self._toggle_mod(r))
 
-        # Open mod folder
         open_action = menu.addAction("打开 Mod 文件夹")
         open_action.triggered.connect(
             lambda p=mod.source_path: os.startfile(p))
 
-        # Open Steam Workshop page
         if mod.steam_workshop_id:
             wid = mod.steam_workshop_id
             steam_action = menu.addAction("Steam 创意工坊页面")
@@ -301,6 +290,7 @@ class ModListView(QWidget):
             self._model._enabled.discard(pid)
         else:
             self._model._enabled.add(pid)
-        idx = self._model.index(row, 0)
-        self._model.dataChanged.emit(idx, idx, [Qt.CheckStateRole])
+        top_left = self._model.index(row, 0)
+        bottom_right = self._model.index(row, self._model.columnCount() - 1)
+        self._model.dataChanged.emit(top_left, bottom_right)
         self.mod_list_changed.emit()
