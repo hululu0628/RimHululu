@@ -107,8 +107,8 @@ class ModDetailPanel(QWidget):
         dep_label.setStyleSheet("font-size: 12px; color: #9c9c9d; background: transparent;")
         dep_header.addWidget(dep_label)
         dep_header.addStretch()
-        self.expand_btn = QPushButton("展开全部")
-        self.expand_btn.setFixedWidth(70)
+        self.expand_btn = QPushButton("展开")
+        self.expand_btn.setFixedWidth(48)
         self.expand_btn.clicked.connect(self._on_toggle_expand)
         dep_header.addWidget(self.expand_btn)
         dep_layout.addLayout(dep_header)
@@ -237,7 +237,7 @@ class ModDetailPanel(QWidget):
         )
         for i in range(self.dep_tree.topLevelItemCount()):
             self.dep_tree.topLevelItem(i).setExpanded(not all_expanded)
-        self.expand_btn.setText("折叠全部" if not all_expanded else "展开全部")
+        self.expand_btn.setText("折叠" if not all_expanded else "展开")
 
     def clear(self):
         self._current_mod = None
