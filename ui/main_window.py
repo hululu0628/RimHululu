@@ -43,6 +43,7 @@ class MainWindow(QMainWindow):
         left_layout.addWidget(self.instance_panel)
 
         self.detail_panel = ModDetailPanel()
+        self.detail_panel.jump_to_mod.connect(self._on_jump_to_mod)
         left_layout.addWidget(self.detail_panel, 1)
 
         # RIGHT PANEL: enabled + disabled mod lists (resizable splitter)
@@ -200,6 +201,26 @@ class MainWindow(QMainWindow):
 
     def _on_mod_selected(self, mod):
         self.detail_panel.show_mod(mod)
+
+    def _on_jump_to_mod(self, package_id: str):
+        """Select and scroll to a mod in either list by package_id."""
+        pid_lower = package_id.lower()
+
+        # Search enabled list
+        for i in range(self.enabled_list.list_widget.count()):
+            item = self.enabled_list.list_widget.item(i)
+            if item.data(Qt.UserRole).lower() == pid_lower:
+                self.enabled_list.list_widget.setCurrentItem(item)
+                self.enabled_list.list_widget.scrollToItem(item)
+                return
+
+        # Search disabled list
+        for i in range(self.disabled_list.list_widget.count()):
+            item = self.disabled_list.list_widget.item(i)
+            if item.data(Qt.UserRole).lower() == pid_lower:
+                self.disabled_list.list_widget.setCurrentItem(item)
+                self.disabled_list.list_widget.scrollToItem(item)
+                return
 
     def _clear_mods(self):
         self.enabled_list.clear()

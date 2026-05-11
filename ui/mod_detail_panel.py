@@ -6,10 +6,12 @@ from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QTabWidget, QLabel,
     QPushButton, QHBoxLayout, QTreeWidget, QTreeWidgetItem,
 )
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, Signal
 
 
 class ModDetailPanel(QWidget):
+    jump_to_mod = Signal(str)  # package_id to jump to
+
     def __init__(self):
         super().__init__()
         layout = QVBoxLayout(self)
@@ -75,6 +77,7 @@ class ModDetailPanel(QWidget):
         self.dep_tree.setHeaderHidden(True)
         self.dep_tree.setIndentation(16)
         self.dep_tree.setAnimated(True)
+        self.dep_tree.itemDoubleClicked.connect(self._on_dep_double_clicked)
         self.dep_tree.setStyleSheet("""
             QTreeWidget {
                 background-color: #0d0d0d;
@@ -141,7 +144,8 @@ class ModDetailPanel(QWidget):
             item = QTreeWidgetItem(parent)
             text = f"{name} ({pid})" if missing else f"{name}"
             item.setText(0, text)
-            item.setToolTip(0, pid)
+            item.setData(0, Qt.UserRole, pid)
+            item.setToolTip(0, f"{pid}\n双击跳转到该 Mod")
             if missing:
                 item.setForeground(0, Qt.gray)
             return item
@@ -193,6 +197,11 @@ class ModDetailPanel(QWidget):
             for pid, name, m in incompat:
                 item = _add_item(inc_root, pid, name, missing=(m is None))
                 item.setForeground(0, Qt.red)
+
+    def _on_dep_double_clicked(self, item, column):
+        pid = item.data(0, Qt.UserRole)
+        if pid:
+            self.jump_to_mod.emit(pid)
 
     def clear(self):
         self._current_mod = None
