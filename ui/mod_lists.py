@@ -2,7 +2,7 @@
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QListWidget, QListWidgetItem, QLabel, QAbstractItemView,
 )
-from PySide6.QtCore import Qt, Signal, QMimeData, QByteArray
+from PySide6.QtCore import Qt, Signal, QMimeData, QByteArray, QSize
 from PySide6.QtGui import QColor
 
 
@@ -18,6 +18,8 @@ class _ModListWidget(QListWidget):
         self.setDragDropMode(QAbstractItemView.DragDrop)
         self.setDefaultDropAction(Qt.MoveAction)
         self.setSelectionMode(QAbstractItemView.ExtendedSelection)
+        self.setWordWrap(True)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self._mods: list = []
 
     def set_mods(self, mods):
@@ -27,6 +29,7 @@ class _ModListWidget(QListWidget):
             item = QListWidgetItem(m.name)
             item.setData(Qt.UserRole, m.package_id)
             item.setToolTip(f"{m.package_id}\n{m.source_path}")
+            item.setSizeHint(QSize(0, 28))
             if m.is_dlc:
                 item.setForeground(QColor("#ffc533"))
             elif m.source == "gamedata":
@@ -64,6 +67,7 @@ class _ModListWidget(QListWidget):
         item = QListWidgetItem(mod.name)
         item.setData(Qt.UserRole, mod.package_id)
         item.setToolTip(f"{mod.package_id}\n{mod.source_path}")
+        item.setSizeHint(QSize(0, 28))
         if mod.is_dlc:
             item.setForeground(QColor("#ffc533"))
         elif mod.source == "gamedata":

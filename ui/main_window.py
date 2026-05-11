@@ -6,7 +6,7 @@ from PySide6.QtWidgets import (
     QPushButton, QLabel, QStatusBar, QFileDialog, QMessageBox,
     QListWidgetItem,
 )
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QSize
 from PySide6.QtGui import QColor
 
 from ui.instance_panel import InstancePanel
@@ -182,6 +182,7 @@ class MainWindow(QMainWindow):
             dst_list._mods.insert(min(row + i, len(dst_list._mods)), mod)
             item = QListWidgetItem(mod.name)
             item.setData(Qt.UserRole, mod.package_id)
+            item.setSizeHint(QSize(0, 28))
             if mod.is_dlc:
                 item.setForeground(QColor("#ffc533"))
             elif mod.source == "gamedata":
