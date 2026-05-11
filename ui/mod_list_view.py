@@ -1,7 +1,11 @@
 """Mod list view - tabular display with drag-reorder, enable/disable checkboxes."""
+import os
+import webbrowser
+
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QTableView, QHeaderView,
     QAbstractItemView, QLabel, QPushButton, QHBoxLayout,
+    QMenu,
 )
 from PySide6.QtCore import Qt, QAbstractTableModel, QModelIndex, Signal, QThread
 from PySide6.QtGui import QColor
@@ -158,6 +162,7 @@ class ModListView(QWidget):
         toolbar.addWidget(self.info_label)
         toolbar.addStretch()
         self.scan_btn = QPushButton("重新扫描")
+        self.scan_btn.setObjectName("scanBtn")
         self.scan_btn.clicked.connect(self._on_refresh)
         toolbar.addWidget(self.scan_btn)
         layout.addLayout(toolbar)
@@ -170,6 +175,8 @@ class ModListView(QWidget):
         self.table.setDragDropMode(QAbstractItemView.InternalMove)
         self.table.setDropIndicatorShown(True)
         self.table.setDragDropOverwriteMode(False)
+        self.table.setContextMenuPolicy(Qt.CustomContextMenu)
+        self.table.customContextMenuRequested.connect(self._on_context_menu)
         self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.Fixed)
         self.table.setColumnWidth(0, 30)
         self.table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeToContents)
@@ -240,3 +247,43 @@ class ModListView(QWidget):
     def set_active_mods(self, package_ids: list[str]):
         self._model._enabled = set(pkg.lower() for pkg in package_ids)
         self._model.layoutChanged.emit()
+
+    def _on_context_menu(self, pos):
+        index = self.table.indexAt(pos)
+        if not index.isValid():
+            return
+        mod = self._model._mods[index.row()]
+        menu = QMenu(self)
+
+        # Toggle enable/disable
+        is_enabled = mod.package_id in self._model._enabled
+        if not mod.is_dlc and mod.source != "gamedata":
+            toggle_text = "禁用" if is_enabled else "启用"
+            toggle_action = menu.addAction(toggle_text)
+            toggle_action.triggered.connect(
+                lambda: self._toggle_mod(index.row()))
+
+        # Open mod folder
+        open_action = menu.addAction("打开 Mod 文件夹")
+        open_action.triggered.connect(
+            lambda: os.startfile(mod.source_path))
+
+        # Open Steam Workshop page
+        if mod.steam_workshop_id:
+            steam_action = menu.addAction("Steam 创意工坊页面")
+            steam_action.triggered.connect(
+                lambda: webbrowser.open(
+                    f"https://steamcommunity.com/sharedfiles/filedetails/"
+                    f"?id={mod.steam_workshop_id}"))
+
+        menu.exec(self.table.viewport().mapToGlobal(pos))
+
+    def _toggle_mod(self, row: int):
+        mod = self._model._mods[row]
+        if mod.package_id in self._model._enabled:
+            self._model._enabled.discard(mod.package_id)
+        else:
+            self._model._enabled.add(mod.package_id)
+        idx = self._model.index(row, 0)
+        self._model.dataChanged.emit(idx, idx, [Qt.CheckStateRole])
+        self.mod_list_changed.emit()

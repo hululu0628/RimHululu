@@ -12,6 +12,8 @@ from ui.main_window import MainWindow
 def main():
     app = QApplication(sys.argv)
     app.setStyle("Fusion")
+    from ui.theme import light_stylesheet
+    app.setStyleSheet(light_stylesheet())
     window = MainWindow()
     window.show()
     sys.exit(app.exec())
