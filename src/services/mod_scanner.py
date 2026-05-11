@@ -25,8 +25,9 @@ def scan_all_mods(instance: GameInstance) -> list[ModInfo]:
             about = os.path.join(full, "About", "About.xml")
             if os.path.isfile(about):
                 mod = _parse_about_xml(about, full, "gamedata")
-                mod.is_dlc = bool(mod.package_id.startswith("ludeon.rimworld") and
-                                  mod.package_id != "ludeon.rimworld")
+                pid_lower = mod.package_id.lower()
+                mod.is_dlc = bool(pid_lower.startswith("ludeon.rimworld") and
+                                  pid_lower != "ludeon.rimworld")
                 mods.append(mod)
 
     # 2. Local Mods/

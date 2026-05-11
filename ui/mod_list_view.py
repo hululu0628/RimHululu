@@ -48,14 +48,15 @@ class ModTableModel(QAbstractTableModel):
     def set_data(self, mods: list[ModInfo], enabled: set[str]):
         self.beginResetModel()
         self._mods = mods
-        self._enabled = set(enabled)
+        self._enabled = {p.lower() for p in enabled}
         self.endResetModel()
 
     def mods(self) -> list[ModInfo]:
         return list(self._mods)
 
     def enabled_package_ids(self) -> list[str]:
-        return [m.package_id for m in self._mods if m.package_id in self._enabled]
+        return [m.package_id for m in self._mods
+                if m.package_id.lower() in self._enabled]
 
     def rowCount(self, parent=QModelIndex()):
         return len(self._mods)
@@ -75,7 +76,7 @@ class ModTableModel(QAbstractTableModel):
         col = index.column()
 
         if col == 0 and role == Qt.CheckStateRole:
-            return Qt.Checked if mod.package_id in self._enabled else Qt.Unchecked
+            return Qt.Checked if mod.package_id.lower() in self._enabled else Qt.Unchecked
 
         if role == Qt.DisplayRole:
             if col == 1:
@@ -121,10 +122,11 @@ class ModTableModel(QAbstractTableModel):
             mod = self._mods[index.row()]
             if mod.is_dlc or mod.source == "gamedata":
                 return False
+            pid = mod.package_id.lower()
             if value == Qt.Checked:
-                self._enabled.add(mod.package_id)
+                self._enabled.add(pid)
             else:
-                self._enabled.discard(mod.package_id)
+                self._enabled.discard(pid)
             self.dataChanged.emit(index, index, [role])
             return True
         return False
@@ -249,13 +251,13 @@ class ModListView(QWidget):
 
     def get_active_order(self) -> list[str]:
         return [m.package_id for m in self._model._mods
-                if m.package_id in self._model._enabled]
+                if m.package_id.lower() in self._model._enabled]
 
     def all_mods(self) -> list[ModInfo]:
         return self._model.mods()
 
     def set_active_mods(self, package_ids: list[str]):
-        self._model._enabled = set(pkg.lower() for pkg in package_ids)
+        self._model._enabled = {pkg.lower() for pkg in package_ids}
         self._model.layoutChanged.emit()
 
     def _on_context_menu(self, pos):
@@ -290,10 +292,11 @@ class ModListView(QWidget):
 
     def _toggle_mod(self, row: int):
         mod = self._model._mods[row]
-        if mod.package_id in self._model._enabled:
-            self._model._enabled.discard(mod.package_id)
+        pid = mod.package_id.lower()
+        if pid in self._model._enabled:
+            self._model._enabled.discard(pid)
         else:
-            self._model._enabled.add(mod.package_id)
+            self._model._enabled.add(pid)
         idx = self._model.index(row, 0)
         self._model.dataChanged.emit(idx, idx, [Qt.CheckStateRole])
         self.mod_list_changed.emit()
