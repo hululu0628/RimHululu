@@ -204,7 +204,7 @@ class ModListView(QWidget):
         layout.addWidget(self.table)
 
         self.detail_label = QLabel("")
-        self.detail_label.setStyleSheet("color: #666; padding: 4px; font-size: 12px;")
+        self.detail_label.setStyleSheet("color: #9c9c9d; padding: 4px; font-size: 12px; background: transparent;")
         layout.addWidget(self.detail_label)
 
         self._model = ModTableModel()

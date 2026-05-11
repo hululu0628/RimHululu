@@ -62,7 +62,7 @@ class InstanceEditDialog(QDialog):
 
         # Auto-detect hint
         self.hint_label = QLabel("")
-        self.hint_label.setStyleSheet("color: #666; font-size: 11px;")
+        self.hint_label.setStyleSheet("color: #9c9c9d; font-size: 12px; background: transparent;")
         layout.addWidget(self.hint_label)
 
         # Buttons

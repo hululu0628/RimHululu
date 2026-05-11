@@ -40,7 +40,7 @@ class MainWindow(QMainWindow):
         # Placeholder when no instance selected
         self.placeholder = QLabel("选择一个实例或创建新实例")
         self.placeholder.setAlignment(Qt.AlignCenter)
-        self.placeholder.setStyleSheet("color: #888; font-size: 16px;")
+        self.placeholder.setStyleSheet("color: #9c9c9d; font-size: 16px; background: transparent;")
 
         # Toolbar actions for mod view
         self.toolbar = QHBoxLayout()
