@@ -26,8 +26,8 @@ def scan_all_mods(instance: GameInstance) -> list[ModInfo]:
             if os.path.isfile(about):
                 mod = _parse_about_xml(about, full, "gamedata")
                 pid_lower = mod.package_id.lower()
-                mod.is_dlc = bool(pid_lower.startswith("ludeon.rimworld") and
-                                  pid_lower != "ludeon.rimworld")
+                mod.is_dlc = (pid_lower.startswith("ludeon.rimworld") and
+                               pid_lower != "ludeon.rimworld")
                 mods.append(mod)
 
     # 2. Local Mods/
@@ -95,10 +95,17 @@ def _parse_about_xml(about_path: str, source_path: str, source: str) -> ModInfo:
                 result.append(pid_el.text.strip())
         return result
 
+    def _authors() -> str:
+        """Extract authors from <authors> (plural with <li>) or <author> (singular)."""
+        el = root.find("authors")
+        if el is not None:
+            return ", ".join(li.text.strip() for li in el.findall("li") if li.text)
+        return _text("author")
+
     return ModInfo(
         package_id=_text("packageId") or f"unknown.{os.path.basename(source_path)}",
         name=_text("name") or os.path.basename(source_path),
-        author=_text("author"),
+        author=_authors(),
         supported_versions=_li_values("supportedVersions"),
         mod_version=_text("modVersion"),
         dependencies=_dep_package_ids(),
