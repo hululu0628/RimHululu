@@ -5,9 +5,10 @@ import webbrowser
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QTabWidget, QLabel,
     QPushButton, QHBoxLayout, QTreeWidget, QTreeWidgetItem,
-    QFormLayout, QFrame,
+    QFormLayout, QFrame, QScrollArea,
 )
 from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QPixmap
 
 
 class ModDetailPanel(QWidget):
@@ -39,11 +40,31 @@ class ModDetailPanel(QWidget):
             }
         """)
 
-        # === Tab 1: Info ===
+        # === Tab 1: Info (scrollable) ===
         self.info_tab = QWidget()
-        info_layout = QVBoxLayout(self.info_tab)
+        tab_layout = QVBoxLayout(self.info_tab)
+        tab_layout.setContentsMargins(0, 0, 0, 0)
+
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setStyleSheet(
+            "QScrollArea { border: none; background: transparent; }")
+
+        info_content = QWidget()
+        info_layout = QVBoxLayout(info_content)
         info_layout.setContentsMargins(12, 12, 12, 12)
         info_layout.setSpacing(8)
+
+        self.preview_label = QLabel()
+        self.preview_label.setAlignment(Qt.AlignCenter)
+        self.preview_label.setMinimumHeight(120)
+        self.preview_label.setMaximumHeight(200)
+        self.preview_label.setScaledContents(False)
+        self.preview_label.setStyleSheet(
+            "background-color: #0d0d0d; border: 1px solid #242728; "
+            "border-radius: 8px;")
+        self.preview_label.setVisible(False)
+        info_layout.addWidget(self.preview_label)
 
         self.form_layout = QFormLayout()
         self.form_layout.setSpacing(10)
@@ -74,6 +95,14 @@ class ModDetailPanel(QWidget):
 
         info_layout.addLayout(self.form_layout)
 
+        self.desc_label = QLabel()
+        self.desc_label.setWordWrap(True)
+        self.desc_label.setStyleSheet(
+            "font-size: 13px; color: #9c9c9d; background: transparent; "
+            "padding: 4px 0;")
+        self.desc_label.setVisible(False)
+        info_layout.addWidget(self.desc_label)
+
         sep = QFrame()
         sep.setFrameShape(QFrame.HLine)
         sep.setStyleSheet("background-color: #242728; max-height: 1px;")
@@ -92,6 +121,9 @@ class ModDetailPanel(QWidget):
         btn_layout.addStretch()
         info_layout.addLayout(btn_layout)
         info_layout.addStretch()
+
+        scroll.setWidget(info_content)
+        tab_layout.addWidget(scroll)
 
         self.tabs.addTab(self.info_tab, "详情")
 
@@ -160,6 +192,26 @@ class ModDetailPanel(QWidget):
 
         self.open_folder_btn.setVisible(True)
         self.steam_btn.setVisible(bool(mod.steam_workshop_id))
+
+        # Preview image
+        preview_path = os.path.join(mod.source_path, "About", "Preview.png")
+        if os.path.isfile(preview_path):
+            pixmap = QPixmap(preview_path)
+            if not pixmap.isNull():
+                scaled = pixmap.scaledToWidth(360, Qt.SmoothTransformation)
+                self.preview_label.setPixmap(scaled)
+                self.preview_label.setVisible(True)
+            else:
+                self.preview_label.setVisible(False)
+        else:
+            self.preview_label.setVisible(False)
+
+        # Description
+        if mod.description:
+            self.desc_label.setText(mod.description)
+            self.desc_label.setVisible(True)
+        else:
+            self.desc_label.setVisible(False)
 
         self._build_dep_tree(mod)
 
@@ -249,6 +301,8 @@ class ModDetailPanel(QWidget):
         self.lbl_path.setText("—")
         self.open_folder_btn.setVisible(False)
         self.steam_btn.setVisible(False)
+        self.preview_label.setVisible(False)
+        self.desc_label.setVisible(False)
         self.dep_tree.clear()
 
     def _on_open_folder(self):

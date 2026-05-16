@@ -43,6 +43,9 @@ def _make_mock_mod(path: str, package_id: str, name: str, **kwargs):
             xml += f'    <li>{ic}</li>\n'
         xml += '  </incompatibleWith>\n'
 
+    if "description" in kwargs:
+        xml += f'  <description>{kwargs["description"]}</description>\n'
+
     xml += '</ModMetaData>'
 
     with open(os.path.join(about_dir, "About.xml"), "w") as f:
@@ -59,7 +62,8 @@ class TestModScanner:
                            supported_versions=["1.4", "1.5"],
                            dependencies=["brrainz.harmony"],
                            load_after=["ludeon.rimworld"],
-                           incompatible_with=["bad.mod"])
+                           incompatible_with=["bad.mod"],
+                           description="A cool mod for testing.")
 
             about = os.path.join(mod_dir, "About", "About.xml")
             mod = _parse_about_xml(about, mod_dir, "local")
@@ -70,6 +74,7 @@ class TestModScanner:
             assert mod.dependencies == ["brrainz.harmony"]
             assert mod.load_after == ["ludeon.rimworld"]
             assert mod.incompatible_with == ["bad.mod"]
+            assert mod.description == "A cool mod for testing."
             assert mod.source == "local"
             assert mod.source_path == mod_dir
 

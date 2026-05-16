@@ -15,6 +15,7 @@ class ModInfo:
     load_after: list[str] = field(default_factory=list)
     load_before: list[str] = field(default_factory=list)
     incompatible_with: list[str] = field(default_factory=list)
+    description: str = ""                # from About.xml <description>
     source: str = "local"               # "gamedata" | "local" | "steam"
     steam_workshop_id: str = ""         # only for steam mods
     is_dlc: bool = False

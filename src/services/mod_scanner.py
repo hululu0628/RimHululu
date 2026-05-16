@@ -109,6 +109,7 @@ def _parse_about_xml(about_path: str, source_path: str, source: str) -> ModInfo:
         supported_versions=_li_values("supportedVersions"),
         mod_version=_text("modVersion"),
         dependencies=_dep_package_ids(),
+        description=_text("description"),
         load_after=_li_values("loadAfter"),
         load_before=_li_values("loadBefore"),
         incompatible_with=_li_values("incompatibleWith"),

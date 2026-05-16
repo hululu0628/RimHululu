@@ -4,7 +4,7 @@ Cache lives at %APPDATA%/Roaming/RimHululu/mod-cache/{instance_id}.json
 Cache is invalidated when: code version changes, or any scanned directory changes.
 """
 
-CACHE_VERSION = 2  # Bump when scanner logic changes to auto-invalidate old caches
+CACHE_VERSION = 3  # Bump when scanner logic changes to auto-invalidate old caches
 
 import os
 from pathlib import Path
@@ -54,6 +54,7 @@ def _mod_to_dict(mod: ModInfo) -> dict:
         "author": mod.author,
         "supported_versions": mod.supported_versions,
         "mod_version": mod.mod_version,
+        "description": mod.description,
         "dependencies": mod.dependencies,
         "load_after": mod.load_after,
         "load_before": mod.load_before,
@@ -72,6 +73,7 @@ def _dict_to_mod(d: dict) -> ModInfo:
         author=d.get("author", ""),
         supported_versions=d.get("supported_versions", []),
         mod_version=d.get("mod_version", ""),
+        description=d.get("description", ""),
         dependencies=d.get("dependencies", []),
         load_after=d.get("load_after", []),
         load_before=d.get("load_before", []),
