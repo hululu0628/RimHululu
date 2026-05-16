@@ -87,20 +87,6 @@ class TestModScanner:
             assert "BadMod" in mod.package_id
             assert mod.name == "BadMod"
 
-    def test_filter_by_version(self):
-        from src.services.mod_scanner import _filter_by_version
-        from src.models.mod import ModInfo
-
-        m1 = ModInfo("test.a", "A", "path", supported_versions=["1.4", "1.5"])
-        m2 = ModInfo("test.b", "B", "path", supported_versions=["1.3"])
-        m3 = ModInfo("test.c", "C", "path", supported_versions=[])
-
-        result = _filter_by_version([m1, m2, m3], "1.5.4243")
-        ids = {m.package_id for m in result}
-        assert "test.a" in ids      # matches 1.5
-        assert "test.b" not in ids  # only 1.3
-        assert "test.c" in ids      # no version restriction
-
 
 class TestConfigService:
     def test_write_and_read(self):

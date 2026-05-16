@@ -110,26 +110,6 @@ def _parse_about_xml(about_path: str, source_path: str, source: str) -> ModInfo:
     )
 
 
-def _filter_by_version(mods: list[ModInfo], game_version: str) -> list[ModInfo]:
-    """Filter mods: keep if supported_versions is empty or contains game_version prefix."""
-    # Normalize: extract major.minor from e.g. "1.5.4243 rev1234"
-    parts = game_version.replace("rev", ".").split(".")
-    if len(parts) >= 2:
-        major_minor = f"{parts[0]}.{parts[1]}"
-    else:
-        major_minor = game_version
-
-    result = []
-    for mod in mods:
-        if not mod.supported_versions:
-            result.append(mod)
-            continue
-        for sv in mod.supported_versions:
-            if sv == major_minor or sv.startswith(major_minor):
-                result.append(mod)
-                break
-    return result
-
 
 def scan_directory(directory: str) -> list[ModInfo]:
     """Scan a single directory for mods (utility for refreshing one source)."""
